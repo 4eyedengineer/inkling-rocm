@@ -1,0 +1,15 @@
+pos 65536 | NEW | decode 100 tokens 1383 ms (72.3 tok/s) | 2560 NVFP4 + 450 MXFP8 expert slots (14.12 GiB, 97 % of the experts)
+pos 65536 | OLD | decode 100 tokens 1688 ms (59.3 tok/s) | 2560 NVFP4 + 450 MXFP8 expert slots (14.12 GiB, 97 % of the experts)
+pos 65536 | NOATT | decode 100 tokens 1151 ms (86.9 tok/s) | 2560 NVFP4 + 450 MXFP8 expert slots (14.12 GiB, 97 % of the experts)
+pos 131072 | NEW | decode 100 tokens 1586 ms (63.1 tok/s) | 2560 NVFP4 + 424 MXFP8 expert slots (13.92 GiB, 95 % of the experts)
+pos 131072 | OLD | decode 100 tokens 2102 ms (47.6 tok/s) | 2560 NVFP4 + 424 MXFP8 expert slots (13.92 GiB, 95 % of the experts)
+pos 131072 | NOATT | decode 100 tokens 1138 ms (87.9 tok/s) | 2560 NVFP4 + 424 MXFP8 expert slots (13.92 GiB, 95 % of the experts)
+pos 262144 | NEW | decode 100 tokens 2086 ms (47.9 tok/s) | offload: 2560 + 370 expert slots did not fit physically, retrying with 2355 + 340
+2355 NVFP4 + 340 MXFP8 expert slots (12.42 GiB, 85 % of the experts)
+pos 262144 | OLD | decode 100 tokens 2904 ms (34.4 tok/s) | 2560 NVFP4 + 370 MXFP8 expert slots (13.51 GiB, 93 % of the experts)
+pos 262144 | NOATT | decode 100 tokens 1257 ms (79.6 tok/s) | offload: 2560 + 370 expert slots did not fit physically, retrying with 2355 + 340
+2355 NVFP4 + 340 MXFP8 expert slots (12.42 GiB, 85 % of the experts)
+pos 524288 | NEW | decode 100 tokens 2903 ms (34.4 tok/s) | 1922 NVFP4 + 262 MXFP8 expert slots (10.02 GiB, 69 % of the experts)
+pos 524288 | OLD | decode 100 tokens 4709 ms (21.2 tok/s) | 1922 NVFP4 + 262 MXFP8 expert slots (10.02 GiB, 69 % of the experts)
+pos 524288 | NOATT | decode 100 tokens 4661 ms (21.5 tok/s) | 1922 NVFP4 + 262 MXFP8 expert slots (10.02 GiB, 69 % of the experts)
+done

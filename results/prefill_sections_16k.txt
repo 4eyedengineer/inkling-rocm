@@ -1,0 +1,12 @@
+prompt 16384 tokens 9760 ms (1678.6 tok/s), decode 32 tokens 452 ms (70.8 tok/s)
+[prof] prefill layer sections (total 9749 ms):
+[prof]   attnres/gates before attention                                608 ms    6.2 %
+[prof]   attention: remainder (should be ~0)                             0 ms    0.0 %
+[prof]   residual + attnres before MoE                                 278 ms    2.8 %
+[prof]   MoE (router + experts + streaming)                           2549 ms   26.1 %
+[prof]   conv + residual after MoE                                      81 ms    0.8 %
+[prof]   other                                                          88 ms    0.9 %
+[prof]   attention: q/k/v projection GEMMs                            3386 ms   34.7 %
+[prof]   attention: clip, WHT, short convs, KV store, rel logits       281 ms    2.9 %
+[prof]   attention: the attention kernel                              1383 ms   14.2 %
+[prof]   attention: WHT, gate multiply, output projection             1095 ms   11.2 %

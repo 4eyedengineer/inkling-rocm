@@ -1,0 +1,9 @@
+baseline (ctx 17000) | prompt 16384 tokens 9502 ms (1724.2 tok/s), decode 200 tokens 2849 ms (70.2 tok/s)
+grid of 1M ctx (4096 chunks) | prompt 16384 tokens 9534 ms (1718.5 tok/s), decode 200 tokens 3368 ms (59.4 tok/s)
+no attention kernels | prompt 16384 tokens 9329 ms (1756.3 tok/s), decode 200 tokens 2267 ms (88.2 tok/s)
+no attention kernels, 1M grid | prompt 16384 tokens 9241 ms (1772.9 tok/s), decode 200 tokens 2255 ms (88.7 tok/s)
+no expert products | prompt 16384 tokens 9439 ms (1735.8 tok/s), decode 200 tokens 2104 ms (95.1 tok/s)
+no wo product | prompt 16384 tokens 9221 ms (1776.9 tok/s), decode 200 tokens 2544 ms (78.6 tok/s)
+no unembedding | prompt 16384 tokens 9299 ms (1761.9 tok/s), decode 200 tokens 2518 ms (79.4 tok/s)
+no attn kernels, experts, wo, unembed | prompt 16384 tokens 9311 ms (1759.7 tok/s), decode 200 tokens 1135 ms (176.2 tok/s)
+done

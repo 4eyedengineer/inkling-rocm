@@ -56,6 +56,9 @@ path). Any wrong tensor in the conversion would have produced KL > 0.1, so this 
 
 llama.cpp for contrast (same hardware, experts in host RAM): prefill 450 tok/s at 32K, decode about 1 tok/s.
 
+The decode figures in this table and in section 5 were measured with the previous decode attention kernel; the split-key kernel of
+section 11.3 raises decode to 62.8 tok/s at 128K and about 35 tok/s at 256K (measured), prefill is unchanged.
+
 ## 5. Context ladder (exact-match retrieval, deterministic haystack, engine-reported token counts)
 
 Planted fact `the access code of vault X is <10 random chars>` at the listed token offsets, plus a two-hop question
@@ -115,7 +118,9 @@ wired into the engine in this pass.
 ## 9. Known limitations / remaining work
 
 * 1M: passes exact-match retrieval at every planted depth; it runs at the edge of this machine's memory (section 6) and decodes at
-  about 7 tok/s because only 3 % of the experts fit in VRAM next to the KV cache.
+  about 7 tok/s because only 3 % of the experts fit in VRAM next to the KV cache. That run used the previous decode attention
+  kernel; the new one (section 11.3) has been checked against it up to 256K and with the multi-chunk loop forced, but the 512K - 1M
+  ladder has not been rerun with it.
 * Decode at 1M is bound by expert fetches from host RAM (about 1.8 GB per token with a 0.25 GiB cache); a time-multiplexed
   VRAM plan (prefill buffers freed for a larger expert cache after prefill) and loop-aware cache policy are the next changes.
 * The OpenAI endpoint (`server/ink2_server.py`) was smoke-tested at 16K context: non-streaming and SSE streaming chat completions, `reasoning_effort`, and
@@ -139,3 +144,118 @@ the per-token term is 0.965 ms, i.e. PCIe-bound (0.99 s per chunk against a 1.05
 the live run's 655,360-token mark to 0.5 %. Predicted full 1M prefill: **53.2 min** (16.9 min per-token + 36.3 min attention),
 average 328 tok/s. Levers: a larger chunk or expert cache shortens the PCIe part (chunk 2048: about 9 min instead of 18);
 a 45 TFLOP/s attention kernel would cut the attention part from 36 to 20 min.
+
+## 11. Profiling, card ceilings and the split-key decode attention (measured on this machine, 2026-11-21)
+
+Raw outputs: `results/prefill_sections_16k.txt`, `results/decode_ablation_16k_old_kernel.txt`, `results/card_bench.txt`,
+`results/attn_numerics.txt`, `results/decode_128k_new_vs_old.txt`, `results/decode_curve_fakepos.txt`,
+`results/longctx_262144_att2.json`. Tools: `INK2_PROF`, `INK2_ABL`, `INK2_FAKE_POS`, `INK2_ATTN_CMP`, `INK2_ATTN_NOISE`,
+`INK2_ATTN_OLD`, `INK2_ATTN_GY` in the engine (measurement hooks, off by default); `scripts/run_ink2.bat`,
+`decode_matrix.sh`, `decode_long.sh`, `decode_curve.sh`; `tests/card_bench.cpp` (`scripts/build_card_bench.bat`).
+
+### 11.1 Where the time goes (before the new decode kernel)
+
+Prefill of 16,384 tokens (chunk 2048, `--tc 1`, `i8r`), section times measured with a stream synchronisation at each probe
+(shares, not totals; the probed run took 9,749 ms against 9,760 ms for an unprobed one). FLOP counts are calculated from the model
+dimensions, the rates are those FLOPs over the measured time.
+
+| Section | Time | Share | Rate (calculated FLOPs / measured time) |
+|---|---|---|---|
+| q/k/v/gate/rel projection GEMMs (hipBLAS GemmEx, f16 in, f32 out) | 3,386 ms | 34.7 % | 9.3 TFLOP/s |
+| MoE (router, grouped expert GEMMs, streaming) | 2,549 ms | 26.1 % | 39 TFLOP/s |
+| attention kernel `kb_attn_tc` | 1,383 ms | 14.2 % | 15 TFLOP/s |
+| WHT, gate multiply, output projection | 1,095 ms | 11.2 % | 10 TFLOP/s |
+| attnres / loop gates before attention | 608 ms | 6.2 % | |
+| clip, WHT, short convs, KV store, rel logits | 281 ms | 2.9 % | |
+| residual + attnres before MoE | 278 ms | 2.8 % | |
+| conv + residual after MoE, other | 169 ms | 1.7 % | |
+
+The dense attention projections, not the MoE, dominate a short-context prefill (46 % of the time in two GEMM calls).
+At 16K the attention kernel runs at 15 TFLOP/s; the 24.8 TFLOP/s of section 10 is the fit at 1M.
+
+Decode, 16K context, one token (graph path), 14.25 ms/token. Each part was skipped in turn (wrong output, timing only; the
+parts overlap, so the differences do not add up):
+
+| Part | ms per token | Share |
+|---|---|---|
+| attention kernels (48 applications) | 2.9 | 20 % |
+| expert products | 3.7 | 26 % |
+| wo product | 1.5 | 11 % |
+| unembedding | 1.7 | 12 % |
+| everything else (q/k/v GEMV, router, attnres, loop gates, norms, convs, ...) | 5.7 (all four above skipped) | 40 % |
+
+The attention kernel read 363 MB of KV in 2.9 ms (about 125 GB/s counted once); the unembedding reads 0.92 GB in 1.66 ms
+(554 GB/s).
+
+### 11.2 What the card delivers (`tests/card_bench.cpp`)
+
+| Measurement | Result |
+|---|---|
+| Read-only streaming, 512 MiB - 2 GiB | 922-933 GB/s (96 % of the 960 GB/s specification) |
+| Copy 1 GiB -> 1 GiB | 741 GB/s of read + write traffic |
+| Read-only, 32-64 MiB (Infinity Cache) | 2.2-3.1 TB/s |
+| Raw WMMA f16 -> f32, no memory traffic | 117-123 TFLOP/s |
+| Empty kernel, plain stream / HIP graph (Windows) | 1.65 us / 0.97 us per kernel; graph capture works |
+| hipBLAS GemmEx, q/k/v shape (n 8664, K 2304, T 2048): f16 -> **f32** (the engine's call) | 11.1 TFLOP/s |
+| same, f16 -> **f16**, f32 accumulate | 92.5 TFLOP/s (T 4096: 86.8, T 8192: 88.6) |
+| same, bf16 -> f32 | 10.7 TFLOP/s |
+| wo shape (n 2304, K 3072, T 2048): f32 out / f16 out | 12.2 / 32.1 TFLOP/s (T 8192: 11.8 / 59.1) |
+
+Consequences: the bandwidth ceiling for decode is about 925 GB/s, not the 600-650 GB/s derived from public benchmarks; the
+projection GEMMs of the prefill are slow because of the f32-output GemmEx path, not because of the hardware (not yet
+changed: it needs an accuracy check, see 11.5); the 5.7 ms "everything else" part of decode is not launch latency (about
+1000 kernels x 1-1.7 us is 1-1.7 ms), it is the run time of small, low-parallelism kernels.
+
+### 11.3 Split-key decode attention (`k_attn_part2`, `k_attn_merge2`, `--kv i8` / `i8r`)
+
+One block serves one KV head and its 3 query heads, so every K / V byte is read once (the previous kernel read it once per
+query head), with 16-byte loads and up to 8 key rows in flight per lane. The work follows the current length (read from
+`d_pos`, so the captured graph keeps working): a block walks the chunks `y, y + gridDim.y, ...` below `ceil(span / 512)` (128 keys for
+the sliding-window layers); the merge runs 4 chunk strides per head in parallel and visits only the valid chunks. The
+previous kernels remain for `--kv f32 / f16` and as `INK2_ATTN_OLD=1`.
+
+Numerics (`results/attn_numerics.txt`): run on the same inputs on every call of 1,800 positions x 48 layer applications, the
+two kernels differ by a mean relative 3.0e-7 / 3.1e-7 (global / sliding layers), maximum absolute difference 7.2e-6 against
+values up to 10. The multi-chunk loop (needed only beyond 256K with the default grid) was forced on a 16K prompt with 4 and
+with 1 block per KV head: mean relative difference 4.0e-7 / 3.2e-7.
+
+Speed, decode (greedy, `i8r`, graph path):
+
+| Context | Previous kernel | New kernel | How |
+|---|---|---|---|
+| 16K | 72.9 tok/s | 81.4 tok/s | real prefill, 200 tokens |
+| 128K | 47.4 tok/s | 62.8 tok/s | real 131,072-token prefill, 100 tokens, 95 % of experts cached |
+| 256K | 17.9 tok/s (784 ms per 14 tokens) | 35 tok/s (about 400 ms per 14 tokens) | retrieval run, real prefill, 5/5 passed, answers identical to the earlier run |
+
+Decode time per token against the position, without a long prefill (`INK2_FAKE_POS`: the generation starts at position N over a
+zeroed cache, so routing is constant and expert-cache misses are not included; at 131K it reproduces the real runs):
+
+| Position | Previous | New | Gain |
+|---|---|---|---|
+| 65,536 | 16.9 ms | 13.8 ms | 1.22x |
+| 131,072 | 21.0 ms | 15.9 ms | 1.32x |
+| 262,144 | 29.1 ms | 20.9 ms | 1.39x |
+| 524,288 | 47.2 ms | 29.1 ms | 1.62x |
+
+The slope (about 2.1 ms per 65,536 positions for 1.1 GB of KV) is 527 GB/s for the new kernel against 250-270 GB/s for the
+previous one, and against 925 GB/s measured streaming. The real 256K run is slower than the fake-position figure (28.6 ms
+against 20.9 ms) because real routing misses the expert cache. The 1M configuration has not been run with the new kernel:
+extrapolating the slope and the measured 1.8 GB of expert fetch per token gives roughly 10 tok/s (calculated, not measured).
+
+### 11.4 The engine amplifies rounding-sized noise to KL 1e-3
+
+The logits of 1,800 positions (per-token path) with the previous and the new kernel differ by a mean KL of 1.05e-3 (top-1
+agreement 98.56 %, 14 % of the (layer application, position) expert sets differ). The control: the previous kernel with
+random relative noise of mean 3e-7 injected into its attention output (`INK2_ATTN_NOISE`) gives 1.00e-3, 99.00 % and 13.7 %
+against itself. The runs are otherwise bit-for-bit repeatable (old vs old and new vs new: identical logits). So a change of
+fp32-rounding size already moves the expert routing and the logits by about the size of the engine's KL against the
+llama.cpp CPU reference (1.4e-3 .. 3.0e-3, section 3): logit-level comparisons cannot tell kernels apart below roughly
+1e-3 KL, and the per-call comparison above is the sharper check for a kernel change.
+
+### 11.5 Open items from these measurements
+
+* Prefill projection GEMMs (46 % of a 16K prefill): the f16-output GemmEx is 8x faster on the same shape. The output
+  rounding to f16 has not been checked against the reference (KL on the four reference chunks) and is not applied.
+* Decode: the new attention kernel streams at 527 GB/s, the weight GEMVs at 440-554 GB/s, against 925 GB/s; the 5.7 ms of small
+  kernels is the largest remaining part at short context.
+* 1M with the new decode kernel, and the 512K / 768K / 1M retrieval ladder, have not been rerun.

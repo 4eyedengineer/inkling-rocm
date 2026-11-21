@@ -1,0 +1,23 @@
+# New vs previous decode attention - numerics (strata-ink2 INK2_ATTN_CMP / INK2_ATTN_NOISE / INK2_ATTN_GY; 1800-token prompt, per-token path, --kv i8r)
+
+## 1. Same inputs, both kernels, every call of the run (INK2_ATTN_CMP=1; 1800 positions x 48 layer applications)
+attn-cmp (new vs previous decode attention, same inputs, every call of the run):
+  global layers : max |diff| 7.235e-06, max |ref| 1.025e+01, mean relative difference 3.004e-07
+  sliding layers: max |diff| 2.623e-06, max |ref| 9.146e+00, mean relative difference 3.092e-07
+
+## 2. Multi-chunk loop path forced on a 16K prompt (INK2_ATTN_GY=4 and 1: 32 chunks of 512 keys over 4 / 1 block(s) per KV head; 100 decode steps)
+INK2_ATTN_GY=4
+  global layers : max |diff| 5.149e-06, max |ref| 1.025e+01, mean relative difference 4.002e-07
+  sliding layers: max |diff| 2.146e-06, max |ref| 9.146e+00, mean relative difference 3.218e-07
+INK2_ATTN_GY=1
+  global layers : max |diff| 5.149e-06, max |ref| 1.025e+01, mean relative difference 4.002e-07
+  sliding layers: max |diff| 2.146e-06, max |ref| 9.146e+00, mean relative difference 3.218e-07
+
+## 3. End-to-end logits, 1800 positions, old kernel vs new kernel vs old kernel + injected noise (relative +-6e-7 uniform, mean |rel| 3e-7)
+(KL(first||second) over the full vocabulary; routing = share of (layer application, position) pairs whose top-8 expert set differs)
+pair                                         mean KL     max |dlogit|  top-1     expert sets differ
+old kernel  vs  new kernel                   1.052e-03   8.930         98.56 %   14.13 %
+old kernel  vs  old kernel + 3e-7 noise      1.004e-03   8.246         99.00 %   13.73 %
+old vs old (two runs) and new vs new (two runs): bit-identical logits (max |diff| 0)
+Reading: the new kernel's deviation from the old one is indistinguishable from fp32-rounding-sized noise; the engine amplifies
+such noise (expert routing flips) to KL ~1e-3, the same order of magnitude as its KL against the llama.cpp CPU reference (1.4e-3 .. 3.0e-3).

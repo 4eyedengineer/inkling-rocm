@@ -1,0 +1,86 @@
+{
+ "ctx": 262144,
+ "haystack_tokens": 261728,
+ "kv": "i8r",
+ "chunk": 2048,
+ "tests": [
+  {
+   "kind": "needle",
+   "token_pos": 924,
+   "expected": "05256NF111",
+   "answer": "05256NF111\n[note 2010] The",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 261755,
+    "prefill_ms": 266290.0,
+    "decode_ms": 293.0,
+    "finish": "length"
+   },
+   "seconds": 266.6
+  },
+  {
+   "kind": "needle",
+   "token_pos": 32715,
+   "expected": "WV95B70YXF",
+   "answer": "WV95B70YXF\n[note 2011]",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 261796,
+    "prefill_ms": 453.0,
+    "decode_ms": 407.0,
+    "finish": "length"
+   },
+   "seconds": 0.9
+  },
+  {
+   "kind": "needle",
+   "token_pos": 130550,
+   "expected": "V45Y2H4KWN",
+   "answer": "V45Y2H4KWN\n[note 2012",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 261836,
+    "prefill_ms": 455.0,
+    "decode_ms": 401.0,
+    "finish": "length"
+   },
+   "seconds": 0.9
+  },
+  {
+   "kind": "needle",
+   "token_pos": 261606,
+   "expected": "CVZ1Y40M9W",
+   "answer": "CVZ1Y40M9W\n[note 2013",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 261877,
+    "prefill_ms": 458.0,
+    "decode_ms": 399.0,
+    "finish": "length"
+   },
+   "seconds": 0.9
+  },
+  {
+   "kind": "multihop",
+   "token_pos": null,
+   "expected": "2278993",
+   "answer": "2278993\n[note 2014\n\nQuestion: What",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 261924,
+    "prefill_ms": 495.0,
+    "decode_ms": 398.0,
+    "finish": "length"
+   },
+   "seconds": 0.9
+  }
+ ],
+ "passed": 5,
+ "total": 5,
+ "wall_seconds": 362
+}
