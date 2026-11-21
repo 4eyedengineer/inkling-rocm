@@ -78,9 +78,9 @@ position at every depth. It is not evidence of perfect long-context behaviour.
 
 | Item | GiB |
 |---|---|
-| Global KV, 8 slots x 1,048,576 cells x 2,112 B (int8 + fp16 scales) | 15.7 |
+| Global KV, 8 slots x 1,048,576 cells x 2,112 B (int8 + fp16 scales; calculated, `scripts/prefill_model.py`) | 16.5 |
 | Dense weights on GPU (attention, routers, controllers, unembedding) | 2.1 |
-| Prefill buffers (chunk 512) / decode state / workspaces (remainder) | ~1.8 |
+| Prefill buffers (chunk 512) / decode state / workspaces (remainder of the measured 19.87) | ~1.0 |
 | Expert cache | 0.25 |
 | **Allocated by the engine (`load` line: 19.87 GiB)**; the whole adapter was 23.7 of 24.0 GiB in use incl. the desktop | **19.9** |
 | Pinned host RAM: all routed experts (NVFP4 + MXFP8) | 14.8 |
@@ -120,3 +120,18 @@ wired into the engine in this pass.
 * The GGUF-derived tokenizer uses `ignore_merges` like the official tokenizer; it differs from llama.cpp's tokenizer on rare
   inputs (1 position in the first 19,000 tokens of the test text).
 * Quality beyond exact-copy retrieval (multi-document reasoning, code-base analysis) at long context is not measured.
+
+## 10. Prefill cost model (calculated, then fitted; `scripts/prefill_model.py`, output in `results/prefill_cost_model.txt`)
+
+Calculated from the architecture at N = 1,048,576: dense + MoE compute 8.84 GFLOP/token (9.3 PFLOP total); global attention
+54.0 PFLOP (12,288 FLOP per query-key pair per slot, 8 slots, causal N^2/2); sliding-window attention 0.53 PFLOP; global KV
+16.50 GiB; experts re-streamed over PCIe by each of the 48 layer applications, 29.4 GB per chunk with an empty cache
+(28.7 MB/token at chunk 1024, matching the 57.1 MB/token the engine measured at chunk 512). Token preprocessing is negligible:
+tokenizer 622k tok/s (1.7 s for 1M tokens), prompt line 0.12 s, embedding gather 0.12 s.
+
+Fitted to the measured stages, `t(N) = 0.516 ms*N + 1.983 ns*N^2` (chunk 2048): within 0.5 % at 131K, 262K, 524K and 786K.
+The quadratic term is the attention at an effective 24.8 TFLOP/s. For the 1M configuration (chunk 1024, 3 % expert cache)
+the per-token term is 0.965 ms, i.e. PCIe-bound (0.99 s per chunk against a 1.05 s floor at 28 GB/s), and the model predicted
+the live run's 655,360-token mark to 0.5 %. Predicted full 1M prefill: **53.2 min** (16.9 min per-token + 36.3 min attention),
+average 328 tok/s. Levers: a larger chunk or expert cache shortens the PCIe part (chunk 2048: about 9 min instead of 18);
+a 45 TFLOP/s attention kernel would cut the attention part from 36 to 20 min.

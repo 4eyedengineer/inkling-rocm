@@ -30,7 +30,7 @@ python inkling-rocm\scripts\download_model.py --out models\Inkling-2-Mini-UD-Q8_
 uv venv .tools-venv --python 3.12; uv pip install --python .tools-venv\Scripts\python.exe numpy tokenizers jinja2
 .tools-venv\Scripts\python.exe -I inkling-rocm\tools\gguf_to_official.py models\Inkling-2-Mini-UD-Q8_K_XL.gguf models\inkling-q8kxl-official-layout
 .tools-venv\Scripts\python.exe -I inkling-rocm\tools\gguf_tokenizer.py models\Inkling-2-Mini-UD-Q8_K_XL.gguf models\inkling-q8kxl-official-layout
-# 3. build the engine (about 20 s); the 1M build keeps only 16 expert-fetch slots so it fits next to a 15.7 GiB KV cache
+# 3. build the engine (about 20 s); the 1M build keeps only 16 expert-fetch slots so it fits next to a 16.5 GiB KV cache
 inkling-rocm\scripts\build_ink2.bat -DINK2_FETCH_MAX=16
 # 4. serve
 .tools-venv\Scripts\python.exe -I inkling-rocm\server\ink2_server.py --ctx 1048576 --chunk 512

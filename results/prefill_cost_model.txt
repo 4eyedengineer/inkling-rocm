@@ -1,0 +1,33 @@
+== 1. Calculated from the model, N = 1,048,576 tokens, chunk = 1024
+   per application: attention proj 26.9 M params, MoE 64.0 M, controllers 2.36 M
+   dense + MoE FLOPs per token (48 applications): 8.84 GFLOP  -> 9.27 PFLOP for 1,048,576 tokens
+   attention: 12,288 FLOP per query-key pair per slot; global (8 slots, causal N^2/2): 54.0 PFLOP; sliding-window (40 slots x 1024): 0.53 PFLOP
+   KV (int8 + fp16 scale/64): 2112 B per token per slot; global slots at N: 16.50 GiB; sliding rings: 0.09 GiB
+   experts streamed over PCIe per chunk with an empty cache (every application re-streams its layer): 29.4 GB = 28.7 MB/token at chunk 1024
+   PCIe time at 28 GB/s: 17.9 min  (floor of the per-token term; larger chunks divide it)
+   at chunk 2048: 9.0 min;  at chunk 512: 35.9 min
+   token preprocessing (measured): tokenizer 622k tok/s -> 1.7 s; prompt line 7.3 MB built in 0.12 s; embedding gather from host: 4.8 GB read once = 0.12 s at memory speed
+   chat template / sampling / detokenisation: negligible (< 1 s)
+
+== 2. Fit to measured stages (chunk 2048, automatic expert-cache sizing)
+   t(N) = 0.5162 ms * N + 1.983 ns * N^2   (per-token term = 1937 tok/s; attention term)
+   N =   130,683: measured     101 s, model     101 s (+0.3 %)
+   N =   261,755: measured     272 s, model     271 s (-0.4 %)
+   N =   523,835: measured     814 s, model     815 s (+0.1 %)
+   N =   785,979: measured    1640 s, model    1631 s (-0.5 %)
+   attention term at N = 1,048,576: 36.3 min  -> effective 24.8 TFLOP/s on the global-attention FLOPs
+
+== 3. The 1M configuration (chunk 1024, 3 % expert cache), fitted with the same attention term
+   per-token term a' = 0.965 ms (1037 tok/s) = 0.99 s per chunk vs PCIe floor 1.05 s -> streaming-bound
+   N =   131,072: measured     164 s, model     161 s (-2.1 %)
+   N =   196,608: measured     271 s, model     266 s (-1.7 %)
+   N =   262,144: measured     395 s, model     389 s (-1.5 %)
+   N =   524,288: measured    1051 s, model    1051 s (+0.0 %)
+   N =   655,360: measured    1477 s, model    1484 s (+0.5 %)
+   predicted prefill for N = 1,048,576: 3192 s = 53.2 min  (per-token part 16.9 min + attention 36.3 min)
+   average rate 328 tok/s; last chunk alone: 195 tok/s
+
+== 4. What a faster attention kernel / DSG-style overlap can and cannot buy at 1M
+   attention at 24.6 TFLOP/s:  36.6 min
+   attention at 45.0 TFLOP/s:  20.0 min
+   overlap of expert streaming with compute is already double-buffered inside a layer; the per-token term is PCIe-bound (17.9 min of the 16.9 min), so only a larger chunk or a larger expert cache shortens it
