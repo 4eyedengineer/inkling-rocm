@@ -1,0 +1,17 @@
+Strata ink2 (HIP gfx1100, tc=1, kv=f16) vs llama.cpp pure-CPU dense reference, 4 chunks x 512 tokens, positions 256..510
+== chunk 0
+mean KL(ref || engine)  : 0.001437   median 0.000483   99% 0.01055   max 0.01305
+top-1 agreement         : 98.04 %
+cross-entropy ref/engine: 2.00754 / 2.00886   (PPL 7.4450 / 7.4548)
+== chunk 1
+mean KL(ref || engine)  : 0.001653   median 0.000442   99% 0.01236   max 0.03355
+top-1 agreement         : 98.04 %
+cross-entropy ref/engine: 1.74208 / 1.74326   (PPL 5.7092 / 5.7160)
+== chunk 2
+mean KL(ref || engine)  : 0.001977   median 0.000575   99% 0.02362   max 0.04340
+top-1 agreement         : 98.82 %
+cross-entropy ref/engine: 1.35791 / 1.34908   (PPL 3.8880 / 3.8539)
+== chunk 3
+mean KL(ref || engine)  : 0.003014   median 0.001415   99% 0.02774   max 0.05295
+top-1 agreement         : 96.47 %
+cross-entropy ref/engine: 2.33351 / 2.33412   (PPL 10.3141 / 10.3204)

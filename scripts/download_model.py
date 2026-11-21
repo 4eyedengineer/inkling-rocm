@@ -3,6 +3,7 @@
 
   python download_model.py --out models/Inkling-2-Mini-UD-Q8_K_XL.gguf [--quant UD-Q8_K_XL] [--conns 6]
         [--resume-from PARTIAL_FILE]
+  python download_model.py --repo thinkingmachines/Inkling-2-Mini --file model-00001-of-00001.safetensors --out <path>
 
 * Uses the `Mainline_Support/` files (same tensors as the root files, layout read by mainline llama.cpp).
 * A single HF stream was measured at 4-6 MB/s on this machine; parallel ranged requests use the whole link.
@@ -16,13 +17,20 @@ REPO = "unsloth/Inkling-2-Mini-GGUF"
 SEG = 128 * 1024 * 1024
 
 
-def api_info(quant):
-    url = f"https://huggingface.co/api/models/{REPO}/tree/main/Mainline_Support"
+def api_info(quant, repo=None, file=None):
+    """(path, size, sha256) of a file on the Hub: an Unsloth Mainline_Support GGUF by quant name, or any repo file."""
+    if repo and file:
+        d = file.rsplit("/", 1)[0] if "/" in file else ""
+        url = f"https://huggingface.co/api/models/{repo}/tree/main" + (f"/{d}" if d else "")
+        want = file
+    else:
+        url = f"https://huggingface.co/api/models/{REPO}/tree/main/Mainline_Support"
+        want = None
     with urllib.request.urlopen(url, timeout=60) as r:
         for f in json.loads(r.read()):
-            if f["path"].endswith(f"Inkling-2-Mini-{quant}.gguf_file"):
-                return f["path"], f["size"], f["lfs"]["oid"]
-    raise SystemExit(f"quant {quant} not found in {REPO}/Mainline_Support")
+            if (want and f["path"] == want) or (not want and f["path"].endswith(f"Inkling-2-Mini-{quant}.gguf_file")):
+                return f["path"], f["size"], f.get("lfs", {}).get("oid")
+    raise SystemExit(f"file not found: {want or quant}")
 
 
 def fetch(url, start, end, dst, lock_free_handle):
@@ -52,12 +60,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--quant", default="UD-Q8_K_XL")
+    ap.add_argument("--repo", default=None, help="download an arbitrary Hub repo file instead (needs --file)")
+    ap.add_argument("--file", default=None, help="path of the file inside --repo")
     ap.add_argument("--conns", type=int, default=6)
     ap.add_argument("--resume-from", default=None, help="partial file from an interrupted hf download to continue from")
     a = ap.parse_args()
 
-    path, size, sha = api_info(a.quant)
-    url = f"https://huggingface.co/{REPO}/resolve/main/{path}"
+    path, size, sha = api_info(a.quant, a.repo, a.file)
+    url = f"https://huggingface.co/{a.repo or REPO}/resolve/main/{path}"
     part = a.out + ".part"
     done_file = part + ".done"
     print(f"{path}: {size:,} bytes, sha256 {sha}", flush=True)
@@ -105,7 +115,7 @@ def main():
             if not b:
                 break
             h.update(b)
-    if h.hexdigest() != sha:
+    if sha and h.hexdigest() != sha:
         raise SystemExit(f"SHA-256 MISMATCH: got {h.hexdigest()} expected {sha}; delete {done_file} and re-run to refetch")
     os.replace(part, a.out)
     if os.path.exists(done_file):
