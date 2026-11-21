@@ -1,0 +1,71 @@
+{
+ "ctx": 8192,
+ "haystack_tokens": 7840,
+ "kv": "i8r",
+ "chunk": 2048,
+ "tests": [
+  {
+   "kind": "needle",
+   "token_pos": 408,
+   "expected": "05256NF111",
+   "answer": "05256NF111\n[note 62] The kest",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 7867,
+    "prefill_ms": 4936.0,
+    "decode_ms": 180.0,
+    "finish": "length"
+   },
+   "seconds": 5.1
+  },
+  {
+   "kind": "needle",
+   "token_pos": 4046,
+   "expected": "WV95B70YXF",
+   "answer": "WV95B70YXF\n[note 63] The",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 7908,
+    "prefill_ms": 124.0,
+    "decode_ms": 174.0,
+    "finish": "length"
+   },
+   "seconds": 0.3
+  },
+  {
+   "kind": "needle",
+   "token_pos": 7790,
+   "expected": "V45Y2H4KWN",
+   "answer": "V45Y2H4KWN\n[note 64]",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 7948,
+    "prefill_ms": 120.0,
+    "decode_ms": 173.0,
+    "finish": "length"
+   },
+   "seconds": 0.3
+  },
+  {
+   "kind": "multihop",
+   "token_pos": null,
+   "expected": "8606588",
+   "answer": "8606588\n[note 65]\n\nQuestion: What",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 7995,
+    "prefill_ms": 137.0,
+    "decode_ms": 174.0,
+    "finish": "length"
+   },
+   "seconds": 0.3
+  }
+ ],
+ "passed": 4,
+ "total": 4,
+ "wall_seconds": 65
+}
