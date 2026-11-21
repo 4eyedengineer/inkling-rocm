@@ -1,7 +1,7 @@
 # Results, measurements and known limits (RX 7900 XTX 24 GB, 32 GB DDR5-4800, Windows 11, ROCm 10.2.0 / gfx1100)
 
-Everything below was measured on this machine in this session; raw logs and JSON are in `results/`. Numbers marked
-*pending* were not yet measured when this was written - see the end of the file for the final status.
+Everything below was measured on this machine in this session; raw logs and JSON are in `results/`. Final status: the full
+1,048,576-token acceptance run passed (section 5).
 
 ## 1. Environment
 
@@ -52,6 +52,7 @@ path). Any wrong tensor in the conversion would have produced KL > 0.1, so this 
 | 130,852 (retrieval run, automatic sizing) | 1,299 tok/s (101 s) | 47 tok/s (14 tokens in 0.29 s) | 95 % |
 | 261,924 (retrieval run, automatic sizing) | 963 tok/s average (272 s) | 18 tok/s (14 tokens in 0.78 s) | 93 % |
 | 1,048,576 allocated, 4,096-token prompt, 512-token chunks | 206 tok/s | 5.5 tok/s | 2 % (0.25 GiB) |
+| 1,047,931 (full 1M retrieval run, chunk 1024) | 334 tok/s average (3,135 s) | about 7 tok/s (14 tokens in 1.95 s) | 3 % (0.47 GiB) |
 
 llama.cpp for contrast (same hardware, experts in host RAM): prefill 450 tok/s at 32K, decode about 1 tok/s.
 
@@ -69,7 +70,7 @@ column is the engine's own `prompt_tokens`, not the `--ctx` argument.
 | 256K | 261,924 | 924, 32,715, 130,550, 261,606 | 5/5 | 272 s |
 | 512K | 524,045 | 924, 32,542, 130,022, 261,060, 523,775 | 6/6 (incl. multihop) | 814 s (644 tok/s avg) |
 | 768K | 786,189 | 924, 129,885, 260,769, 523,905, 785,540 | 6/6 (incl. multihop) | 1,640 s (479 tok/s avg; 26 % of experts cached) |
-| 1M | *pending* | | | |
+| **1,048,576 (1M)** | **1,048,264** | 924, 32,542, 129,999, 261,205, 524,796, 787,521, 922,107, 1,047,828 | **9/9 (incl. multihop)** | 3,135 s (334 tok/s avg; 3 % of experts cached, chunk 1024); cost model predicted 3,192 s (-1.8 %) |
 
 A synthetic exact-copy retrieval says nothing about general 1M recall quality; it checks that attention reaches the planted
 position at every depth. It is not evidence of perfect long-context behaviour.
@@ -113,7 +114,8 @@ wired into the engine in this pass.
 
 ## 9. Known limitations / remaining work
 
-* 1M: see section 5 and the final status below.
+* 1M: passes exact-match retrieval at every planted depth; it runs at the edge of this machine's memory (section 6) and decodes at
+  about 7 tok/s because only 3 % of the experts fit in VRAM next to the KV cache.
 * Decode at 1M is bound by expert fetches from host RAM (about 1.8 GB per token with a 0.25 GiB cache); a time-multiplexed
   VRAM plan (prefill buffers freed for a larger expert cache after prefill) and loop-aware cache policy are the next changes.
 * The OpenAI endpoint does not parse tool calls or reasoning blocks; output is the text with control tokens removed.

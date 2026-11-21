@@ -1,0 +1,146 @@
+{
+ "ctx": 1048576,
+ "haystack_tokens": 1047904,
+ "kv": "i8r",
+ "chunk": 1024,
+ "tests": [
+  {
+   "kind": "needle",
+   "token_pos": 924,
+   "expected": "05256NF111",
+   "answer": "05256NF111\nQuestion: What is the access code of",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 1047931,
+    "prefill_ms": 3134696.0,
+    "decode_ms": 1989.0,
+    "finish": "length"
+   },
+   "seconds": 3136.8
+  },
+  {
+   "kind": "needle",
+   "token_pos": 32542,
+   "expected": "WV95B70YXF",
+   "answer": "WV95B70YXF\nQuestion: What is the access",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 1047972,
+    "prefill_ms": 2109.0,
+    "decode_ms": 1979.0,
+    "finish": "length"
+   },
+   "seconds": 4.2
+  },
+  {
+   "kind": "needle",
+   "token_pos": 129999,
+   "expected": "V45Y2H4KWN",
+   "answer": "V45Y2H4KWN\nQuestion: What is the",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 1048012,
+    "prefill_ms": 2114.0,
+    "decode_ms": 1958.0,
+    "finish": "length"
+   },
+   "seconds": 4.2
+  },
+  {
+   "kind": "needle",
+   "token_pos": 261205,
+   "expected": "CVZ1Y40M9W",
+   "answer": "CVZ1Y40M9W\nQuestion: What is the",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 1048053,
+    "prefill_ms": 2115.0,
+    "decode_ms": 1956.0,
+    "finish": "length"
+   },
+   "seconds": 4.2
+  },
+  {
+   "kind": "needle",
+   "token_pos": 524796,
+   "expected": "A34XA4D91N",
+   "answer": "A34XA4D91N\nQuestion: What is the",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 1048094,
+    "prefill_ms": 2118.0,
+    "decode_ms": 1974.0,
+    "finish": "length"
+   },
+   "seconds": 4.2
+  },
+  {
+   "kind": "needle",
+   "token_pos": 787521,
+   "expected": "9KV2SH2BH9",
+   "answer": "9KV2SH2BH9\nQuestion: What is the",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 1048135,
+    "prefill_ms": 2107.0,
+    "decode_ms": 1960.0,
+    "finish": "length"
+   },
+   "seconds": 4.2
+  },
+  {
+   "kind": "needle",
+   "token_pos": 922107,
+   "expected": "9V2QNXMVW2",
+   "answer": "9V2QNXMVW2\nQuestion: What is",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 1048176,
+    "prefill_ms": 2125.0,
+    "decode_ms": 1963.0,
+    "finish": "length"
+   },
+   "seconds": 4.2
+  },
+  {
+   "kind": "needle",
+   "token_pos": 1047828,
+   "expected": "AUZUJH7BST",
+   "answer": "AUZUJH7BST\nQuestion: What is the\n\nQuestion",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 1048217,
+    "prefill_ms": 2110.0,
+    "decode_ms": 1951.0,
+    "finish": "length"
+   },
+   "seconds": 4.2
+  },
+  {
+   "kind": "multihop",
+   "token_pos": null,
+   "expected": "7321985",
+   "answer": "7321985\nQuestion: What is the access code of",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 1048264,
+    "prefill_ms": 2190.0,
+    "decode_ms": 1947.0,
+    "finish": "length"
+   },
+   "seconds": 4.3
+  }
+ ],
+ "passed": 9,
+ "total": 9,
+ "wall_seconds": 3301
+}
