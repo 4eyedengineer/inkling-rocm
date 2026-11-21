@@ -1,0 +1,29 @@
+# 16K prefill (chunk 2048, --tc 1, i8r), INK2_PROF section times: fp32-output projection GEMMs (INK2_GEMM_F32OUT=1) vs fp16 output
+
+## fp32 output
+prompt 16384 tokens 9694 ms (1690.2 tok/s), decode 32 tokens 413 ms (77.6 tok/s)
+[prof] prefill layer sections (total 9684 ms):
+[prof]   attnres/gates before attention                                620 ms    6.4 %
+[prof]   attention: remainder (should be ~0)                             0 ms    0.0 %
+[prof]   residual + attnres before MoE                                 278 ms    2.9 %
+[prof]   MoE (router + experts + streaming)                           2572 ms   26.6 %
+[prof]   conv + residual after MoE                                      83 ms    0.9 %
+[prof]   other                                                          94 ms    1.0 %
+[prof]   attention: q/k/v projection GEMMs                            3318 ms   34.3 %
+[prof]   attention: clip, WHT, short convs, KV store, rel logits       280 ms    2.9 %
+[prof]   attention: the attention kernel                              1356 ms   14.0 %
+[prof]   attention: WHT, gate multiply, output projection             1083 ms   11.2 %
+
+## fp16 output
+prompt 16384 tokens 6768 ms (2420.8 tok/s), decode 32 tokens 416 ms (77.0 tok/s)
+[prof] prefill layer sections (total 6757 ms):
+[prof]   attnres/gates before attention                                667 ms    9.9 %
+[prof]   attention: remainder (should be ~0)                             0 ms    0.0 %
+[prof]   residual + attnres before MoE                                 271 ms    4.0 %
+[prof]   MoE (router + experts + streaming)                           2529 ms   37.4 %
+[prof]   conv + residual after MoE                                      82 ms    1.2 %
+[prof]   other                                                         111 ms    1.6 %
+[prof]   attention: q/k/v projection GEMMs                            1034 ms   15.3 %
+[prof]   attention: clip, WHT, short convs, KV store, rel logits       308 ms    4.6 %
+[prof]   attention: the attention kernel                              1370 ms   20.3 %
+[prof]   attention: WHT, gate multiply, output projection              384 ms    5.7 %

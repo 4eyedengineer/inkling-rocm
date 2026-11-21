@@ -57,7 +57,8 @@ path). Any wrong tensor in the conversion would have produced KL > 0.1, so this 
 llama.cpp for contrast (same hardware, experts in host RAM): prefill 450 tok/s at 32K, decode about 1 tok/s.
 
 The decode figures in this table and in section 5 were measured with the previous decode attention kernel; the split-key kernel of
-section 11.3 raises decode to 62.8 tok/s at 128K and about 35 tok/s at 256K (measured), prefill is unchanged.
+section 11.3 raises decode to 62.8 tok/s at 128K and 35-55 tok/s at 256K (measured), and the fp16-output projection GEMMs of 11.6
+raise prefill to 2,421 tok/s at 16K, 1,673 tok/s at 128K and 1,190 tok/s average at 256K (220 s).
 
 ## 5. Context ladder (exact-match retrieval, deterministic haystack, engine-reported token counts)
 
@@ -225,7 +226,8 @@ Speed, decode (greedy, `i8r`, graph path):
 |---|---|---|---|
 | 16K | 72.9 tok/s | 81.4 tok/s | real prefill, 200 tokens |
 | 128K | 47.4 tok/s | 62.8 tok/s | real 131,072-token prefill, 100 tokens, 95 % of experts cached |
-| 256K | 17.9 tok/s (784 ms per 14 tokens) | 35 tok/s (about 400 ms per 14 tokens) | retrieval run, real prefill, 5/5 passed, answers identical to the earlier run |
+| 256K | 17.9 tok/s (784 ms per 14 tokens, 93 % of experts cached) | 55 tok/s (255 ms per 14 tokens, 93 % of experts cached) | retrieval run, real prefill, 5/5 passed, answers identical to the earlier run; this run also had the fp16-output prefill GEMMs of 11.6, the decode code is the same as in the next row |
+| 256K, an earlier run | | 35 tok/s (about 400 ms per 14 tokens) | same decode code, 5/5 passed; its expert-cache size was not logged (the engine log was overwritten), so the difference to the row above is unexplained |
 
 Decode time per token against the position, without a long prefill (`INK2_FAKE_POS`: the generation starts at position N over a
 zeroed cache, so routing is constant and expert-cache misses are not included; at 131K it reproduces the real runs):
@@ -238,9 +240,12 @@ zeroed cache, so routing is constant and expert-cache misses are not included; a
 | 524,288 | 47.2 ms | 29.1 ms | 1.62x |
 
 The slope (about 2.1 ms per 65,536 positions for 1.1 GB of KV) is 527 GB/s for the new kernel against 250-270 GB/s for the
-previous one, and against 925 GB/s measured streaming. The real 256K run is slower than the fake-position figure (28.6 ms
-against 20.9 ms) because real routing misses the expert cache. The 1M configuration has not been run with the new kernel:
-extrapolating the slope and the measured 1.8 GB of expert fetch per token gives roughly 10 tok/s (calculated, not measured).
+previous one, and against 925 GB/s measured streaming. Two real 256K runs with the same decode code gave 28.6 ms and 18.2 ms per
+token (the fake-position figure is 20.9 ms); the 18.2 ms run had 93 % of the experts cached, the cache size of the 28.6 ms run is
+unknown, and a smaller expert cache (the engine falls back to 85 % when the pools do not fit physically) is a possible
+explanation that has not been checked. Decode speed at long context therefore also depends on how much VRAM is free when the
+engine starts. The 1M configuration has not been run with the new kernel: extrapolating the slope and the measured 1.8 GB of
+expert fetch per token gives roughly 10 tok/s (calculated, not measured).
 
 ### 11.4 The engine amplifies rounding-sized noise to KL 1e-3
 
@@ -254,8 +259,47 @@ llama.cpp CPU reference (1.4e-3 .. 3.0e-3, section 3): logit-level comparisons c
 
 ### 11.5 Open items from these measurements
 
-* Prefill projection GEMMs (46 % of a 16K prefill): the f16-output GemmEx is 8x faster on the same shape. The output
-  rounding to f16 has not been checked against the reference (KL on the four reference chunks) and is not applied.
+* Prefill projection GEMMs (46 % of a 16K prefill): applied with fp16 output and checked, see 11.6.
 * Decode: the new attention kernel streams at 527 GB/s, the weight GEMVs at 440-554 GB/s, against 925 GB/s; the 5.7 ms of small
   kernels is the largest remaining part at short context.
 * 1M with the new decode kernel, and the 512K / 768K / 1M retrieval ladder, have not been rerun.
+
+### 11.6 Prefill projection GEMMs with fp16 output (`hgemm`, `--tc 1`)
+
+The q/k/v/gate/rel projection and the output projection of the prefill call hipBLAS `GemmEx` with fp16 inputs, fp32
+accumulation and, until now, fp32 output; that call runs at 9-12 TFLOP/s on gfx1100 (11.2). The product is now written as fp16 (fp32
+accumulation unchanged) and widened to the engine's fp32 buffers by a small kernel; the inputs of this path were already rounded to
+fp16. `INK2_GEMM_F32OUT=1` selects the previous call. The path is on by default.
+
+Speed (`results/prefill_sections_16k_f16out.txt`, same procedure as 11.1):
+
+| | fp32 output | fp16 output |
+|---|---|---|
+| 16K prefill (chunk 2048) | 9,694 ms, 1,690 tok/s | 6,768 ms, 2,421 tok/s (+43 %) |
+| q/k/v projection section | 3,318 ms | 1,034 ms |
+| WHT, gate multiply, output projection section | 1,083 ms | 384 ms |
+| 128K prefill | 100.5 s, 1,305 tok/s | 78.3 s, 1,673 tok/s (+28 %) |
+| 256K prefill (retrieval run) | 266-272 s | 220 s |
+| decode (any context) | unchanged | unchanged |
+
+The sections gain less than the 8x of the stand-alone GEMM because they also contain the weight and input conversions and the
+widening of the output. After this change a 16K prefill spends 37 % in the MoE, 20 % in the attention kernel (15 TFLOP/s),
+15 % in the q/k/v GEMMs, 10 % in the loop gates (fp32 products), 6 % in the output projection.
+
+Accuracy (`scripts/kld_engine.sh`, `results/kld_engine_*.txt`): the engine's logits against the llama.cpp pure-CPU reference on the four
+512-token chunks of section 3 (`--tc 1 --kv f16`); the "before" column reproduces section 3 exactly.
+
+| Chunk | mean KL before | mean KL fp16 output | top-1 before | top-1 fp16 output |
+|---|---|---|---|---|
+| 0 | 0.001437 | 0.001639 | 98.04 % | 98.04 % |
+| 1 | 0.001653 | 0.001201 | 98.04 % | 98.43 % |
+| 2 | 0.001977 | 0.002241 | 98.82 % | 98.43 % |
+| 3 | 0.003014 | 0.002496 | 96.47 % | 96.08 % |
+| mean | 0.00202 | 0.00189 | 97.84 % | 97.75 % |
+
+Two chunks rose, two fell, by 13-27 %: inside the noise floor of 11.4, so no degradation is visible, but this test cannot show an
+improvement or rule out an effect much below KL 1e-3. Overflow headroom (`INK2_H16_CHECK=1`, 128K prefill): the largest fp16 product
+is 29.7 against the limit 65,504, no value above 60,000 or not finite. The 256K retrieval run with this path passed 5/5
+(`results/longctx_262144_gemm16.json`, answers identical to the earlier runs). This is a change of intermediate rounding only (weights, KV
+cache, layers and loop passes are untouched), but it is a precision change relative to the fp32-output call. At 1M the per-token
+term of the prefill is PCIe-bound (section 10), so a shorter 1M prefill is not expected from this change (not measured).
