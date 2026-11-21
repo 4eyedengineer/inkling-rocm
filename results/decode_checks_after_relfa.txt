@@ -1,0 +1,12 @@
+# decode checks after the fused prefill attention (same decode code as before)
+
+## real 262,000-token prefill and 100 decode tokens, standalone (not the harness), reserve 0
+expert fetch: prompt 0.6 MB/token, decode 13.0 MB/token; VRAM used 23.98 GiB of 23.98
+prompt 262000 tokens 156178 ms (1677.6 tok/s), decode 100 tokens 1992 ms (50.2 tok/s)
+
+## INK2_FAKE_POS=262144 (zeroed cache, constant routing), 100 tokens
+decode 100 tokens 1971 ms (50.7 tok/s)
+
+## harness 256K (results/longctx_262144*.json): decode_ms per 14 tokens, questions 2-5
+kv old kernel 784 | split-key kernel 400 | + fp16 GEMMs 255 | + fused attention 927  (same decode code in the last three; cause of the spread unknown)
+## dwm.exe held 7.21 GiB of VRAM when checked after the 927 ms run (3.3-4.7 GiB in earlier sessions)

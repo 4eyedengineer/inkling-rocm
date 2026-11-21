@@ -1,0 +1,37 @@
+# KL against the llama.cpp pure-CPU reference, 4 chunks x 512 tokens, --tc 1 --kv i8r, fp16-output GEMMs
+
+## kb_attn_tc (INK2_RELFA=0)
+== chunk 0 (prompt 512 tokens 1780 ms, 287.7 tok/s)
+mean KL(ref || engine)  : 0.001797   median 0.000657   99% 0.01245   max 0.03509
+top-1 agreement         : 99.22 %
+cross-entropy ref/engine: 2.00754 / 2.00962   (PPL 7.4450 / 7.4605)
+== chunk 1 (prompt 512 tokens 1644 ms, 311.5 tok/s)
+mean KL(ref || engine)  : 0.002101   median 0.000620   99% 0.02952   max 0.03380
+top-1 agreement         : 98.43 %
+cross-entropy ref/engine: 1.74208 / 1.74363   (PPL 5.7092 / 5.7181)
+== chunk 2 (prompt 512 tokens 1627 ms, 314.7 tok/s)
+mean KL(ref || engine)  : 0.003474   median 0.001204   99% 0.03623   max 0.07189
+top-1 agreement         : 98.04 %
+cross-entropy ref/engine: 1.35791 / 1.34222   (PPL 3.8880 / 3.8275)
+== chunk 3 (prompt 512 tokens 1747 ms, 293.1 tok/s)
+mean KL(ref || engine)  : 0.003267   median 0.001591   99% 0.02359   max 0.02843
+top-1 agreement         : 97.65 %
+cross-entropy ref/engine: 2.33351 / 2.32830   (PPL 10.3141 / 10.2604)
+
+## fused relpos_fa
+== chunk 0 (prompt 512 tokens 2849 ms, 179.7 tok/s)
+mean KL(ref || engine)  : 0.001777   median 0.000508   99% 0.01098   max 0.01815
+top-1 agreement         : 98.82 %
+cross-entropy ref/engine: 2.00754 / 2.00717   (PPL 7.4450 / 7.4423)
+== chunk 1 (prompt 512 tokens 1754 ms, 291.9 tok/s)
+mean KL(ref || engine)  : 0.001822   median 0.000493   99% 0.01351   max 0.01588
+top-1 agreement         : 97.65 %
+cross-entropy ref/engine: 1.74208 / 1.74638   (PPL 5.7092 / 5.7338)
+== chunk 2 (prompt 512 tokens 1692 ms, 302.5 tok/s)
+mean KL(ref || engine)  : 0.002518   median 0.001005   99% 0.02333   max 0.08098
+top-1 agreement         : 100.00 %
+cross-entropy ref/engine: 1.35791 / 1.35309   (PPL 3.8880 / 3.8694)
+== chunk 3 (prompt 512 tokens 1511 ms, 338.8 tok/s)
+mean KL(ref || engine)  : 0.003156   median 0.001501   99% 0.02758   max 0.04263
+top-1 agreement         : 97.25 %
+cross-entropy ref/engine: 2.33351 / 2.32587   (PPL 10.3141 / 10.2356)

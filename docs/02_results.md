@@ -103,8 +103,8 @@ with it. The kernel computes the bias and causal mask in-kernel, dequantises Q8 
 It passes 9 correctness cases against a double-precision CPU reference (relative RMS 1.7e-4), replays real model inputs
 bit-identically, and sustains 43-46 TFLOP/s (a 2.1x optimisation of the dequantisation found by ablation). The Strata
 engine's own tensor-core attention already sustains about 28 TFLOP/s and handles the bias through a per-chunk table, so the
-kernel is kept as a verified, reusable component (it was integrated and validated in llama.cpp, see below) rather than
-wired into the engine in this pass.
+kernel was kept as a verified, reusable component (it was integrated and validated in llama.cpp, see below) in the first pass; it
+has since been adapted to the engine's int8 KV layout and wired into the prefill (section 11.7).
 
 ## 8. Findings about llama.cpp (kept as reference only)
 
@@ -260,6 +260,7 @@ llama.cpp CPU reference (1.4e-3 .. 3.0e-3, section 3): logit-level comparisons c
 ### 11.5 Open items from these measurements
 
 * Prefill projection GEMMs (46 % of a 16K prefill): applied with fp16 output and checked, see 11.6.
+* Prefill attention kernel (20 % of a 16K prefill, 15 TFLOP/s): replaced by the fused relative-bias kernel for the int8 KV caches, see 11.7.
 * Decode: the new attention kernel streams at 527 GB/s, the weight GEMVs at 440-554 GB/s, against 925 GB/s; the 5.7 ms of small
   kernels is the largest remaining part at short context.
 * 1M with the new decode kernel, and the 512K / 768K / 1M retrieval ladder, have not been rerun.
@@ -303,3 +304,55 @@ is 29.7 against the limit 65,504, no value above 60,000 or not finite. The 256K 
 (`results/longctx_262144_gemm16.json`, answers identical to the earlier runs). This is a change of intermediate rounding only (weights, KV
 cache, layers and loop passes are untouched), but it is a precision change relative to the fp32-output call. At 1M the per-token
 term of the prefill is PCIe-bound (section 10), so a shorter 1M prefill is not expected from this change (not measured).
+
+### 11.7 Fused relative-bias flash attention in the prefill (`ink2_relpos_fa.h`, int8 KV)
+
+The prefill attention (`kb_attn_tc`: 64 queries x one KV head, 32-key tiles, K / V widened through fp32, scores through shared memory,
+the bias read per score from a dense `[T][NQ][1024]` table that `kb_rel_logits` writes at every call, 200 MB at T = 2048) is replaced,
+for `--kv i8 / i8r` and prefill rows (T > 8), by the kernel of `kernels/relpos_fa.cuh` adapted to the engine: it reads the engine's int8
+codes and per-64 fp16 scales directly (same fp16 operands: the dequantisation is the fp32 product rounded once to fp16, bit-identical to
+`kb_attn_tc`), computes `bias = sum_r rs[t][h][r] * rel_proj[r][dist]` inside the kernel from a transposed copy of `rel_proj`
+(no table), starts the softmax at the per-query sink logit as before, and handles the sliding-window layers (window mask, ring rows
+`position % cap`). `kb_attn_tc` stays for the speculative verify blocks and for `--kv f32 / f16`; `INK2_RELFA=0` selects it for
+the prefill too; `INK2_RELFA_CMP=1` runs both on every call and compares.
+
+Numerics (`results/relfa_numerics.txt`, 16,384-token prefill, same inputs on every call, chunks of 2048 and of 1000 so that T is not a
+multiple of 32 and the last chunk is 384): mean relative difference 5.1e-6 (global layers) and 6.7e-6 / 8.7e-6 (sliding layers), largest
+absolute difference 7.5e-4 against values up to 4.9, no non-finite value; that is the size of an fp16 rounding of the probabilities with a different
+tile partition. Against the llama.cpp pure-CPU reference with the deployed `i8r` cache (`results/kld_engine_i8r_relfa.txt`):
+
+| Chunk | mean KL `kb_attn_tc` | mean KL fused | top-1 `kb_attn_tc` | top-1 fused |
+|---|---|---|---|---|
+| 0 | 0.001797 | 0.001777 | 99.22 % | 98.82 % |
+| 1 | 0.002101 | 0.001822 | 98.43 % | 97.65 % |
+| 2 | 0.003474 | 0.002518 | 98.04 % | 100.00 % |
+| 3 | 0.003267 | 0.003156 | 97.65 % | 97.25 % |
+| mean | 0.00266 | 0.00232 | 98.34 % | 98.43 % |
+
+All four chunks are equal or lower, inside the noise floor of 11.4: no degradation is visible, an improvement cannot be claimed. (The `i8r`
+cache itself costs about 0.0007 of KL against the reference compared with the fp16 cache: 0.00189 in 11.6 against 0.00266 here.)
+
+Speed (`results/prefill_sections_16k_relfa.txt`, retrieval JSONs in `results/`):
+
+| | `kb_attn_tc` | fused |
+|---|---|---|
+| 16K prefill | 6,758 ms, 2,425 tok/s | 5,950 ms, 2,753 tok/s (+14 %) |
+| attention kernel section, 16K | 1,430 ms (15 TFLOP/s) | 789 ms (27 TFLOP/s) |
+| clip / WHT / convs / KV store / rel-logits section, 16K | 306 ms | 169 ms |
+| 128K prefill | 78.3 s, 1,673 tok/s | 58.1 s, 2,255 tok/s (+35 %) |
+| 128K retrieval run (harness): prefill / question prefill / 14-token decode | 100.6 s / 285 ms / 292 ms (before 11.6) | 56.8 s / 180 ms / 201 ms, 5/5 |
+| 256K retrieval run: prefill | 220 s | 158 s (1,658 tok/s average), 5/5, answers identical |
+
+Together with 11.6, a 256K prefill went from 272 s to 158 s (963 -> 1,658 tok/s average) and a 128K prefill from 100.6 s to 56.8-58.1 s.
+
+Decode at 256K after this change, with decode code identical to 11.3: the harness gave 927 ms per 14 tokens (15 tok/s) in this
+run, against 255 ms in the run before and 400 / 784 ms in earlier ones; a standalone real 262,000-token run (not the harness) gave 50.2 tok/s
+(100 tokens, 13.0 MB of experts fetched per token, 93 % of the experts cached, VRAM use 23.98 of 23.98 GiB), the fake-position
+measurement 19.7 ms per token (50.7 tok/s), and the harness at 128K is normal (201 ms per 14 tokens). The spread of the 256K harness
+runs is therefore not caused by the decode kernel; its cause is unknown. `dwm.exe` held 7.2 GiB of VRAM when checked afterwards (3.3-4.7 GiB in
+earlier sessions), which leaves a 256K run no margin on the 24 GiB card, but no run was repeated to test that.
+
+Not done: the kernel reaches 27 TFLOP/s at 16K against 43-46 TFLOP/s stand-alone on long global layers (the sliding layers pay the
+16-FMA bias for every score and have not been optimised); the 1M configuration and the 512K - 1M ladder have not been run with it, and a
+1M prefill is not expected to shrink by the same factor because its per-token term is PCIe-bound (section 10). The stand-alone
+`kernels/relpos_fa.cuh` keeps the llama.cpp q8_0 layout; the engine copy is `strata-ink2/engine/src/inkling2/ink2_relpos_fa.h`.

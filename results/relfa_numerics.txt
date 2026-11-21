@@ -1,0 +1,11 @@
+# relpos_fa vs kb_attn_tc, same inputs on every call (INK2_RELFA_CMP=1), 16,384-token prefill, i8r
+
+## chunk 2048
+relpos_fa vs kb_attn_tc (prefill attention, same inputs, every call of the run):
+  global layers : max |diff| 6.127e-04, max |ref| 4.671e+00, mean relative difference 5.081e-06, non-finite values 0
+  sliding layers: max |diff| 6.239e-04, max |ref| 4.873e+00, mean relative difference 6.749e-06, non-finite values 0
+
+## chunk 1000
+relpos_fa vs kb_attn_tc (prefill attention, same inputs, every call of the run):
+  global layers : max |diff| 7.048e-04, max |ref| 4.766e+00, mean relative difference 5.086e-06, non-finite values 0
+  sliding layers: max |diff| 7.477e-04, max |ref| 4.849e+00, mean relative difference 8.685e-06, non-finite values 0

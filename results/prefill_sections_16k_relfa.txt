@@ -1,0 +1,29 @@
+# 16K prefill (chunk 2048, i8r, fp16-output GEMMs), INK2_PROF section times: kb_attn_tc (INK2_RELFA=0) vs the fused relative-bias attention (default)
+
+## kb_attn_tc
+prompt 16384 tokens 6758 ms (2424.6 tok/s), decode 8 tokens 103 ms (77.4 tok/s)
+[prof] prefill layer sections (total 6748 ms):
+[prof]   attnres/gates before attention                                671 ms    9.9 %
+[prof]   attention: remainder (should be ~0)                             0 ms    0.0 %
+[prof]   residual + attnres before MoE                                 265 ms    3.9 %
+[prof]   MoE (router + experts + streaming)                           2527 ms   37.4 %
+[prof]   conv + residual after MoE                                      82 ms    1.2 %
+[prof]   other                                                          89 ms    1.3 %
+[prof]   attention: q/k/v projection GEMMs                            1001 ms   14.8 %
+[prof]   attention: clip, WHT, short convs, KV store, rel logits       306 ms    4.5 %
+[prof]   attention: the attention kernel                              1430 ms   21.2 %
+[prof]   attention: WHT, gate multiply, output projection              378 ms    5.6 %
+
+## fused (relpos_fa)
+prompt 16384 tokens 5950 ms (2753.4 tok/s), decode 8 tokens 104 ms (77.1 tok/s)
+[prof] prefill layer sections (total 5940 ms):
+[prof]   attnres/gates before attention                                592 ms   10.0 %
+[prof]   attention: remainder (should be ~0)                             0 ms    0.0 %
+[prof]   residual + attnres before MoE                                 274 ms    4.6 %
+[prof]   MoE (router + experts + streaming)                           2581 ms   43.5 %
+[prof]   conv + residual after MoE                                      82 ms    1.4 %
+[prof]   other                                                         101 ms    1.7 %
+[prof]   attention: q/k/v projection GEMMs                             959 ms   16.1 %
+[prof]   attention: clip, WHT, short convs, KV store, rel logits       169 ms    2.8 %
+[prof]   attention: the attention kernel                               789 ms   13.3 %
+[prof]   attention: WHT, gate multiply, output projection              395 ms    6.6 %
