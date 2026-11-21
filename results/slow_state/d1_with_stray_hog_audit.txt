@@ -1,0 +1,7 @@
+[audit before READY] SLOW other, 37 MiB: -761 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] SLOW other, 37 MiB: -1083 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] SLOW other, 36 MiB: -5511 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] SLOW expert pool NVFP4, 10935 MiB: 870 / 838 / 36 GB/s (start / middle / end)
+[audit before READY] 57 allocations of 32 MiB or more, 20.69 GiB; 4 below 400 GB/s; slowest: other (36 MiB) at -5511 GB/s; KV slots (K, GB/s): 5 K 906 11 K 828 17 K 814 23 K 825 29 K 901 35 K 837 41 K 828 47 K 894
+[audit before READY] decode unembedding product: 1.08 ms (857 GB/s over 0.92 GB)
+CUDA unspecified launch failure at C:\Users\USER\Documents\projects\strata-inkling\strata-ink2\engine\src\inkling2\ink2_engine.cu:3140

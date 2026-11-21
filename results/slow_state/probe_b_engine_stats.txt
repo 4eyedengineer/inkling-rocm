@@ -1,0 +1,20 @@
+[audit before READY] SLOW other, 37 MiB: -22775 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] SLOW other, 37 MiB: -1679 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] SLOW other, 37 MiB: -44032 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] SLOW other, 37 MiB: -253 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] SLOW other, 144 MiB: -7391 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] SLOW other, 33 MiB: -1482 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] 55 allocations of 32 MiB or more, 7.17 GiB; 6 below 400 GB/s; slowest: other (37 MiB) at -44032 GB/s; KV slots (K, GB/s): 5 K 918 11 K 896 17 K 858 23 K 942 29 K 782 35 K 726 41 K 1217 47 K 861
+[serve] prompt=261000 new=261000 prefill_ms=159213 decode_ms=277 gen=14 decode_fetch_MB=500.9 (35.78 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0
+[audit after request 0] 55 allocations of 32 MiB or more, 7.17 GiB; 0 below 400 GB/s; slowest: other (144 MiB) at 847 GB/s; KV slots (K, GB/s): 5 K 872 11 K 917 17 K 906 23 K 879 29 K 883 35 K 882 41 K 882 47 K 890
+[serve] prompt=261055 new=42 prefill_ms=275 decode_ms=273 gen=14 decode_fetch_MB=427.0 (30.50 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0
+[audit after request 1] SLOW other, 37 MiB: -529 / 0 / 0 GB/s (start / middle / end)
+[audit after request 1] SLOW other, 72 MiB: -14980 / 0 / 0 GB/s (start / middle / end)
+[audit after request 1] 55 allocations of 32 MiB or more, 7.17 GiB; 2 below 400 GB/s; slowest: other (72 MiB) at -14980 GB/s; KV slots (K, GB/s): 5 K 884 11 K 902 17 K 889 23 K 906 29 K 881 35 K 898 41 K 965 47 K 935
+[serve] prompt=261110 new=42 prefill_ms=278 decode_ms=265 gen=14 decode_fetch_MB=271.0 (19.36 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0
+[audit after request 2] SLOW other, 37 MiB: -625 / 0 / 0 GB/s (start / middle / end)
+[audit after request 2] 55 allocations of 32 MiB or more, 7.17 GiB; 1 below 400 GB/s; slowest: other (37 MiB) at -625 GB/s; KV slots (K, GB/s): 5 K 911 11 K 906 17 K 910 23 K 901 29 K 1007 35 K 907 41 K 897 47 K 889
+[serve] prompt=261165 new=42 prefill_ms=280 decode_ms=271 gen=14 decode_fetch_MB=188.9 (13.49 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0
+[serve] prompt=261220 new=42 prefill_ms=276 decode_ms=262 gen=14 decode_fetch_MB=90.3 (6.45 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0
+[serve] prompt=261275 new=42 prefill_ms=281 decode_ms=262 gen=14 decode_fetch_MB=65.7 (4.69 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0
+[serve] prompt=261330 new=42 prefill_ms=280 decode_ms=262 gen=14 decode_fetch_MB=41.1 (2.93 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0

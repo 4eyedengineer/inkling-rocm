@@ -1,0 +1,17 @@
+# Unembedding guard test, standalone: 16,384-token prompt, ctx 17000, chunk 2048, 200 decode tokens, --vram-reserve-mib -1 (experts in VRAM, no pinned expert memory)
+# A: matrix in pinned host memory (INK2_UNEMBED_HOST=1), guard off | B: same, guard on | C: normal, guard on
+
+## A_host_noguard
+decode 200 tokens 8694 ms (23.0 tok/s)
+
+## B_host_guard
+decode 200 tokens 2468 ms (81.0 tok/s)
+[guard standalone] unembedding product 32.10 ms
+[guard standalone] the unembedding product takes 32.1 ms (VRAM-resident: about 2 ms): the matrix is probably in system memory (Windows moved it out of a full card); copying it into a new VRAM allocation
+[guard standalone] moved back to VRAM: the product now takes 1.03 ms
+
+## C_normal_guard
+decode 200 tokens 2437 ms (82.1 tok/s)
+[guard standalone] unembedding product 1.05 ms
+
+generated tokens identical in A, B and C (200 each): yes

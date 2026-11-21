@@ -242,9 +242,9 @@ zeroed cache, so routing is constant and expert-cache misses are not included; a
 The slope (about 2.1 ms per 65,536 positions for 1.1 GB of KV) is 527 GB/s for the new kernel against 250-270 GB/s for the
 previous one, and against 925 GB/s measured streaming. Two real 256K runs with the same decode code gave 28.6 ms and 18.2 ms per
 token (the fake-position figure is 20.9 ms); the 18.2 ms run had 93 % of the experts cached, the cache size of the 28.6 ms run is
-unknown, and a smaller expert cache (the engine falls back to 85 % when the pools do not fit physically) is a possible
-explanation that has not been checked. Decode speed at long context therefore also depends on how much VRAM is free when the
-engine starts. The 1M configuration has not been run with the new kernel: extrapolating the slope and the measured 1.8 GB of
+unknown. A smaller expert cache is not the explanation (the cache was 93 % in the slow runs too and the expert bytes fetched were identical to
+the fast runs); section 11.8 finds a buffer moved out of the full card instead, so decode speed at long context depends on how much VRAM
+the neighbouring programs take while the engine prefills. The 1M configuration has not been run with the new kernel: extrapolating the slope and the measured 1.8 GB of
 expert fetch per token gives roughly 10 tok/s (calculated, not measured).
 
 ### 11.4 The engine amplifies rounding-sized noise to KL 1e-3
@@ -264,6 +264,7 @@ llama.cpp CPU reference (1.4e-3 .. 3.0e-3, section 3): logit-level comparisons c
 * Decode: the new attention kernel streams at 527 GB/s, the weight GEMVs at 440-554 GB/s, against 925 GB/s; the 5.7 ms of small
   kernels is the largest remaining part at short context.
 * 1M with the new decode kernel, and the 512K / 768K / 1M retrieval ladder, have not been rerun.
+* Slow 256K decode state: cause identified as probable (a buffer evicted from the full card), mitigation built and tested on a simulated eviction only, see 11.8.
 
 ### 11.6 Prefill projection GEMMs with fp16 output (`hgemm`, `--tc 1`)
 
@@ -349,10 +350,70 @@ Decode at 256K after this change, with decode code identical to 11.3: the harnes
 run, against 255 ms in the run before and 400 / 784 ms in earlier ones; a standalone real 262,000-token run (not the harness) gave 50.2 tok/s
 (100 tokens, 13.0 MB of experts fetched per token, 93 % of the experts cached, VRAM use 23.98 of 23.98 GiB), the fake-position
 measurement 19.7 ms per token (50.7 tok/s), and the harness at 128K is normal (201 ms per 14 tokens). The spread of the 256K harness
-runs is therefore not caused by the decode kernel; its cause is unknown. `dwm.exe` held 7.2 GiB of VRAM when checked afterwards (3.3-4.7 GiB in
-earlier sessions), which leaves a 256K run no margin on the 24 GiB card, but no run was repeated to test that.
+runs is therefore not caused by the decode kernel; section 11.8 traces it to a buffer (probably the unembedding matrix) that Windows moved out of
+the full card during the prefill. `dwm.exe` held 7.2 GiB of VRAM when checked afterwards (3.3-4.7 GiB in earlier sessions).
 
 Not done: the kernel reaches 27 TFLOP/s at 16K against 43-46 TFLOP/s stand-alone on long global layers (the sliding layers pay the
 16-FMA bias for every score and have not been optimised); the 1M configuration and the 512K - 1M ladder have not been run with it, and a
 1M prefill is not expected to shrink by the same factor because its per-token term is PCIe-bound (section 10). The stand-alone
 `kernels/relpos_fa.cuh` keeps the llama.cpp q8_0 layout; the engine copy is `strata-ink2/engine/src/inkling2/ink2_relpos_fa.h`.
+
+### 11.8 The 256K decode spread: a buffer moved out of a full card (investigated 2026-11-22)
+
+Raw records: `results/slow_state/`. Tools (engine, off by default): `INK2_SERVE_STATS=1` (one stderr line per `--serve` request: expert
+bytes fetched, free VRAM; plus a read-speed audit of every allocation of 32 MiB or more and a timing of the decode unembedding product),
+`INK2_SERVE_AUDIT_EVERY=N`, `INK2_UNEMBED_HOST=1` (puts the unembedding matrix into pinned host memory on purpose),
+`INK2_UNEMBED_GUARD` / `INK2_UNEMBED_SLOW_MS` (the guard below); `tests/ink2_serve_probe.py` (one prefill, then chained 14-token requests, as the
+retrieval harness does), `scripts/sample_gpu_mem.ps1` (Windows GPU memory counters every 2 s).
+
+**What was observed (measured).** Decode at 256K comes in two states chosen per engine process: fast (about 19 ms per token) or slow (58-66 ms per
+token). Within a process the speed is constant: 21 requests of probe a all took 917-934 ms per 14 tokens. It does not come from expert-cache misses: the
+expert bytes fetched per request are identical in the slow runs (a, c) and in the fast run (b) (500.9, 427.0, 271.0, 188.9, ... MB), and slow
+requests that fetched 0 MB took as long as the others. The 256K harness runs of earlier sections with the same decode code (400, 255 and 927 ms per 14 tokens)
+are the same effect (the 784 ms run had the previous decode kernel, a different cause); the fast state was also seen in a standalone run and in the harness at 128K.
+
+**What happened in a natural slow run (probe c, before any stress was applied).** The memory sampler shows, about 81-85 s into the engine's life (during the
+prefill), the engine's dedicated VRAM falling from 22.34 to 21.41 GiB and its shared (system) GPU memory rising from 14.69 to 15.62 GiB: 0.93 GiB moved out of
+VRAM, at the time other processes' VRAM use grew from 1.1 to 1.3-2.1 GiB on a card that was already 23.8 of 24 GiB full. It never moved back. The allocation audit
+that followed found one 883 MiB buffer reading at **29 GB/s** (PCIe speed), at every audit after request 0, while before the engine was ready it read at VRAM speed.
+In the fast run (b) nothing moved: engine VRAM stayed at 22.34 GiB, all eight global KV buffers read at 726-1217 GB/s and no buffer was below 400 GB/s (the
+smallest windows, 37-144 MiB, gave unusable timings in every run, some of them negative: the audit is only reliable for 256 MiB windows and larger).
+
+**Cost, measured directly.** 883 MiB is exactly the size of the unembedding matrix (201,024 x 2,304 x 2 bytes), which every decoded token reads (0.92 GB).
+Placing it in pinned host memory on purpose (`INK2_UNEMBED_HOST=1`, `--vram-reserve-mib -1` so that no pinned expert memory competes for Windows' ~15.8 GiB
+pinned limit; `results/slow_state/guard_test_standalone.txt`) makes its product take 32.1 ms instead of 1.05 ms and decode drop from 82.1 to 23.0 tok/s
+(+31 ms per token); in serve mode every request takes 40.1 ms per token against 11.2 ms. The extra of the natural slow runs (+39 ms in c, +46 ms in a, at 256K)
+is of that size and shows the same constant-over-requests pattern.
+
+**Probable, not proven.** That the buffer Windows moved in the natural runs was the unembedding matrix: it matches in size and in speed, but the audit's
+pointer label was added after probe c, and a later attempt to catch a natural slow run with the label and the direct timing was cut short (below). That the
+trigger was the display compositor or another program: the sampler's per-process column for `dwm.exe` did not match (all other processes are summed), so only "other processes'
+VRAM use grew" is established; `dwm.exe` was seen holding 7.2 GiB once, after a slow harness run. Why the least recently used big buffer is the unembedding: during a
+prefill it is used only by the last row of the last chunk (an explanation of the choice, not a measured one).
+
+**Side findings.** (1) With another process holding 3 GiB of VRAM the engine crashed at its first request twice (`CUDA unspecified launch failure`: during probe c
+once the hog started, and in the next attempt where the hog was already present); in that second attempt the audit found the tail of the 10.9 GiB NVFP4 expert pool
+reading at 36 GB/s before the engine was even ready, i.e. part of one allocation already in system memory: the engine does not cope with that. (2) That experiment (a
+3 GiB test process that I started without asking) drove the machine's free RAM to 0.0 GiB for about 45 s, and because the driver crashed before its cleanup the process stayed
+alive for ~16 minutes and made the next retry loop fail; it was stopped and the machine checked clean. Such stress tests are not part of the procedure any more
+(`tests/vram_hog.cpp` is kept only because this section describes it; do not run it on a machine in use).
+
+**Mitigation: the unembedding guard (`unembed_guard`, on by default, `INK2_UNEMBED_GUARD=0` disables; not used with `--spec`).** After each prefill (and once
+after a standalone prefill) the decode unembedding product is timed (best of 2, about 2 ms when healthy). When it takes more than 8 ms (`INK2_UNEMBED_SLOW_MS`) the matrix
+is copied into a new VRAM allocation; if the product with the new copy is less than half as slow and below the threshold the old buffer is released and the captured
+decode graph (it holds the pointer) is rebuilt, otherwise the old matrix is kept and a message says so. Tested with the matrix in pinned host memory (the same
+PCIe path as an evicted buffer; `results/slow_state/guard_test_standalone.txt`, `guard_test_serve.txt`):
+
+| 16K prompt, matrix in system memory | product | decode |
+|---|---|---|
+| guard off, standalone | 32.1 ms | 23.0 tok/s |
+| guard on, standalone | 32.1 -> 1.03 ms after the repair | 81.0 tok/s (normal: 82.1), 200 generated tokens identical to the normal run |
+| guard off, serve mode, 5 requests | | 40.1-40.3 ms per token every request |
+| guard on, serve mode, 5 requests | 32.1 -> 1.05 ms after request 0's prefill | 11.1-11.5 ms per token every request |
+| normal, guard on | 1.05 ms (no action) | 82.1 tok/s |
+
+Limits: the test simulates the evicted state with pinned host memory, not a real Windows eviction; a real one has not been repaired yet because no natural slow state
+was caught after the guard existed. The repair needs 883 MiB of VRAM that is actually free (on a full card the new allocation can itself end up in system memory; then the guard
+keeps the old matrix). The guard watches only the unembedding: if Windows moves another buffer (a KV slot, an expert pool tail) the audit (`INK2_SERVE_STATS=1`) shows it but nothing
+repairs it. Not changed: the default `--vram-reserve-mib` (0 in the server). A reserve of 1-2 GiB would leave room for a growing neighbour at 256K at the cost of expert cache, but
+at 1M the pools already hold only 0.25 GiB and there is no room to give. Closing GPU-heavy programs before a long run (README) remains the first measure.

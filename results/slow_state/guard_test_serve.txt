@@ -1,0 +1,19 @@
+# Unembedding guard test, serve mode (tests/ink2_serve_probe.py): ctx 17000, 16,000-token prompt, 4 chained requests of 14 tokens, --reserve -1, INK2_UNEMBED_HOST=1
+
+## guard off
+req  0: prompt   16000 prefill      5579 ms  decode    564 ms for 14 tokens ( 40.3 ms/token)
+req  1: prompt   16055 prefill       139 ms  decode    562 ms for 14 tokens ( 40.1 ms/token)
+req  2: prompt   16110 prefill       142 ms  decode    562 ms for 14 tokens ( 40.1 ms/token)
+req  3: prompt   16165 prefill       142 ms  decode    562 ms for 14 tokens ( 40.1 ms/token)
+req  4: prompt   16220 prefill       137 ms  decode    562 ms for 14 tokens ( 40.1 ms/token)
+
+## guard on
+req  0: prompt   16000 prefill      5641 ms  decode    159 ms for 14 tokens ( 11.4 ms/token)
+req  1: prompt   16055 prefill       109 ms  decode    161 ms for 14 tokens ( 11.5 ms/token)
+req  2: prompt   16110 prefill       109 ms  decode    158 ms for 14 tokens ( 11.3 ms/token)
+req  3: prompt   16165 prefill       108 ms  decode    156 ms for 14 tokens ( 11.1 ms/token)
+req  4: prompt   16220 prefill       104 ms  decode    157 ms for 14 tokens ( 11.2 ms/token)
+[guard serve] unembedding product 32.08 ms
+[guard serve] the unembedding product takes 32.1 ms (VRAM-resident: about 2 ms): the matrix is probably in system memory (Windows moved it out of a full card); copying it into a new VRAM allocation
+[guard serve] moved back to VRAM: the product now takes 1.05 ms
+[guard serve] unembedding product 1.05 ms

@@ -1,0 +1,19 @@
+engine ready READY 262144 stop
+req  0: prompt  261000 prefill    160730 ms  decode    819 ms for 14 tokens ( 58.5 ms/token)
+req  1: prompt  261055 prefill       300 ms  decode    816 ms for 14 tokens ( 58.3 ms/token)
+req  2: prompt  261110 prefill       304 ms  decode    811 ms for 14 tokens ( 57.9 ms/token)
+req  3: prompt  261165 prefill       306 ms  decode    809 ms for 14 tokens ( 57.8 ms/token)
+req  4: prompt  261220 prefill       301 ms  decode    804 ms for 14 tokens ( 57.4 ms/token)
+'vswhere.exe' is not recognized as an internal or external command,
+operable program or batch file.
+hog: holding 3.00 GiB
+Traceback (most recent call last):
+  File "C:\Users\USER\Documents\projects\strata-inkling\inkling-rocm\tests\ink2_serve_probe.py", line 114, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\USER\Documents\projects\strata-inkling\inkling-rocm\tests\ink2_serve_probe.py", line 94, in main
+    toks, done, w0, w1 = gen_request(prompt)
+                         ~~~~~~~~~~~^^^^^^^^
+  File "C:\Users\USER\Documents\projects\strata-inkling\inkling-rocm\tests\ink2_serve_probe.py", line 66, in gen_request
+    raise RuntimeError('engine exited')
+RuntimeError: engine exited
