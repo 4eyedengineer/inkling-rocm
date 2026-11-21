@@ -16,5 +16,5 @@ if not exist "%BUILD%\build.ninja" (
     "-DCMAKE_PREFIX_PATH=%ROCM_F%" "-DCMAKE_HIP_FLAGS=--rocm-path=%ROCM_F% --rocm-device-lib-path=%BITCODE%" ^
     "-DCMAKE_CXX_FLAGS=--rocm-path=%ROCM_F% --rocm-device-lib-path=%BITCODE%" || exit /b 1
 )
-cmake --build "%BUILD%" --target llama-server llama-cli llama-bench llama-perplexity llama-tokenize || exit /b 1
+cmake --build "%BUILD%" --target llama-server llama-cli llama-completion llama-bench llama-batched-bench llama-perplexity llama-tokenize || exit /b 1
 echo build ok: %BUILD%\bin

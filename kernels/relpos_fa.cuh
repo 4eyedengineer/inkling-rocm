@@ -66,6 +66,7 @@ struct Params {
     float *         out;
     int             T, n_kv, H, Hkv, extent;
     float           scale;
+    int             emu_f16;   // debug: round (bias - sink) to F16 like the dense reference path does
 };
 
 __device__ __forceinline__ float half_bits_to_float(uint16_t b) {
@@ -284,21 +285,24 @@ relpos_fa_q8(const Params p) {
             const int key = key0 + kb * 16 + lc;
 #pragma unroll
             for (int v = 0; v < 8; ++v) {
-                float val = s[kb][v] * p.scale - sink_r[v];
+                float bt  = -sink_r[v];       // bias - sink; beyond `extent` the bias is zero
+                bool  inf = false;
                 if (near || masked) {
                     const int dist = qpos_r[v] - key;
                     if (dist < 0 || key >= p.n_kv) {
-                        val = -INFINITY;
+                        inf = true;
                     } else if (dist < p.extent) {
                         const float * rbp = p.rb + (int64_t) dist * D_REL;
                         const float * rr  = Rw + (2 * v + lh) * D_REL;
                         float b = 0.0f;
 #pragma unroll
                         for (int r = 0; r < D_REL; ++r) b = fmaf(rbp[r], rr[r], b);
-                        val += b;
+                        bt += b;
                     }
                 }
-                s[kb][v] = val;
+                // emu_f16: mainline's dense path folds (bias - sink) into an F16 mask, so it is rounded to F16
+                if (p.emu_f16) bt = (float) (_Float16) bt;
+                s[kb][v] = inf ? -INFINITY : s[kb][v] * p.scale + bt;
             }
         }
 
