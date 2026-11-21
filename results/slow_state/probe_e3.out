@@ -1,0 +1,5 @@
+engine ready READY 262144 stop
+req  0: prompt  261000 prefill    157995 ms  decode    272 ms for 14 tokens ( 19.4 ms/token)
+req  1: prompt  261055 prefill       273 ms  decode    268 ms for 14 tokens ( 19.1 ms/token)
+req  2: prompt  261110 prefill       277 ms  decode    263 ms for 14 tokens ( 18.8 ms/token)
+req  3: prompt  261165 prefill       283 ms  decode    260 ms for 14 tokens ( 18.6 ms/token)

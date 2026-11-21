@@ -1,5 +1,6 @@
 # Samples Windows GPU memory counters (and CPU load / free RAM) every few seconds into a CSV, until a stop file appears.
 #   .\sample_gpu_mem.ps1 -Out logs\sampler.csv -StopFile logs\sampler.stop [-IntervalSec 2]
+# A process can appear under several adapter LUIDs (dwm.exe does): its values are added up (an earlier version overwrote them, so dwm read 0).
 # Columns (GiB unless noted): epoch_s, cpu_pct, free_ram, dwm_ded, dwm_shared, engine_ded, engine_shared, other_ded, adapter_ded, adapter_shared
 # "shared" GPU memory is system RAM used by the GPU: for the engine process it grows when Windows has to move VRAM allocations out.
 param([string]$Out, [string]$StopFile, [double]$IntervalSec = 2)
@@ -18,8 +19,8 @@ while (-not (Test-Path $StopFile)) {
         $ded = @{}; $sh = @{}; $ad = 0.0; $as = 0.0; $cpu = [double](Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'").PercentProcessorTime
         foreach ($c in $s) {
             $p = $c.Path
-            if ($p -like '*gpu process memory*dedicated usage') { if ($c.InstanceName -match 'pid_(\d+)_') { $ded[[int]$Matches[1]] = [double]$c.CookedValue } }
-            elseif ($p -like '*gpu process memory*shared usage') { if ($c.InstanceName -match 'pid_(\d+)_') { $sh[[int]$Matches[1]] = [double]$c.CookedValue } }
+            if ($p -like '*gpu process memory*dedicated usage') { if ($c.InstanceName -match 'pid_(\d+)_') { $k = [int]$Matches[1]; $ded[$k] = [double]$ded[$k] + [double]$c.CookedValue } }
+            elseif ($p -like '*gpu process memory*shared usage') { if ($c.InstanceName -match 'pid_(\d+)_') { $k = [int]$Matches[1]; $sh[$k] = [double]$sh[$k] + [double]$c.CookedValue } }
             elseif ($p -like '*gpu adapter memory*dedicated usage') { $ad += [double]$c.CookedValue }
             elseif ($p -like '*gpu adapter memory*shared usage') { $as += [double]$c.CookedValue }
         }

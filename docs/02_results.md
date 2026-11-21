@@ -243,8 +243,8 @@ The slope (about 2.1 ms per 65,536 positions for 1.1 GB of KV) is 527 GB/s for t
 previous one, and against 925 GB/s measured streaming. Two real 256K runs with the same decode code gave 28.6 ms and 18.2 ms per
 token (the fake-position figure is 20.9 ms); the 18.2 ms run had 93 % of the experts cached, the cache size of the 28.6 ms run is
 unknown. A smaller expert cache is not the explanation (the cache was 93 % in the slow runs too and the expert bytes fetched were identical to
-the fast runs); section 11.8 finds a buffer moved out of the full card instead, so decode speed at long context depends on how much VRAM
-the neighbouring programs take while the engine prefills. The 1M configuration has not been run with the new kernel: extrapolating the slope and the measured 1.8 GB of
+the fast runs); section 11.8 finds, for one of the slow runs, a buffer moved out of the full card instead, and a second slow state with no eviction; decode speed at long
+context varies between engine processes for reasons that are only partly understood. The 1M configuration has not been run with the new kernel: extrapolating the slope and the measured 1.8 GB of
 expert fetch per token gives roughly 10 tok/s (calculated, not measured).
 
 ### 11.4 The engine amplifies rounding-sized noise to KL 1e-3
@@ -264,7 +264,7 @@ llama.cpp CPU reference (1.4e-3 .. 3.0e-3, section 3): logit-level comparisons c
 * Decode: the new attention kernel streams at 527 GB/s, the weight GEMVs at 440-554 GB/s, against 925 GB/s; the 5.7 ms of small
   kernels is the largest remaining part at short context.
 * 1M with the new decode kernel, and the 512K / 768K / 1M retrieval ladder, have not been rerun.
-* Slow 256K decode state: cause identified as probable (a buffer evicted from the full card), mitigation built and tested on a simulated eviction only, see 11.8.
+* Slow 256K decode state: one cause identified as probable (the unembedding matrix evicted from the full card; guard built, tested on a simulated eviction only); a second slow state (e2, +19 ms per token, no eviction visible) is unexplained, see 11.8.
 
 ### 11.6 Prefill projection GEMMs with fp16 output (`hgemm`, `--tc 1`)
 
@@ -351,7 +351,8 @@ run, against 255 ms in the run before and 400 / 784 ms in earlier ones; a standa
 (100 tokens, 13.0 MB of experts fetched per token, 93 % of the experts cached, VRAM use 23.98 of 23.98 GiB), the fake-position
 measurement 19.7 ms per token (50.7 tok/s), and the harness at 128K is normal (201 ms per 14 tokens). The spread of the 256K harness
 runs is therefore not caused by the decode kernel; section 11.8 traces it to a buffer (probably the unembedding matrix) that Windows moved out of
-the full card during the prefill. `dwm.exe` held 7.2 GiB of VRAM when checked afterwards (3.3-4.7 GiB in earlier sessions).
+the full card during the prefill (one cause of the spread; a second slow state without an eviction was seen later). `dwm.exe` showed 7.2 GiB allocated when checked afterwards
+(3.3-4.7 GiB in earlier sessions); that per-process figure is not all resident in VRAM (11.8).
 
 Not done: the kernel reaches 27 TFLOP/s at 16K against 43-46 TFLOP/s stand-alone on long global layers (the sliding layers pay the
 16-FMA bias for every score and have not been optimised); the 1M configuration and the 512K - 1M ladder have not been run with it, and a
@@ -366,8 +367,8 @@ bytes fetched, free VRAM; plus a read-speed audit of every allocation of 32 MiB 
 `INK2_UNEMBED_GUARD` / `INK2_UNEMBED_SLOW_MS` (the guard below); `tests/ink2_serve_probe.py` (one prefill, then chained 14-token requests, as the
 retrieval harness does), `scripts/sample_gpu_mem.ps1` (Windows GPU memory counters every 2 s).
 
-**What was observed (measured).** Decode at 256K comes in two states chosen per engine process: fast (about 19 ms per token) or slow (58-66 ms per
-token). Within a process the speed is constant: 21 requests of probe a all took 917-934 ms per 14 tokens. It does not come from expert-cache misses: the
+**What was observed (measured).** Decode at 256K comes in states chosen per engine process: fast (about 19 ms per token) or slow (38-66 ms per
+token; more than one cause, see the follow-up below). Within a process the speed is constant: 21 requests of probe a all took 917-934 ms per 14 tokens. It does not come from expert-cache misses: the
 expert bytes fetched per request are identical in the slow runs (a, c) and in the fast run (b) (500.9, 427.0, 271.0, 188.9, ... MB), and slow
 requests that fetched 0 MB took as long as the others. The 256K harness runs of earlier sections with the same decode code (400, 255 and 927 ms per 14 tokens)
 are the same effect (the 784 ms run had the previous decode kernel, a different cause); the fast state was also seen in a standalone run and in the harness at 128K.
@@ -387,8 +388,8 @@ is of that size and shows the same constant-over-requests pattern.
 
 **Probable, not proven.** That the buffer Windows moved in the natural runs was the unembedding matrix: it matches in size and in speed, but the audit's
 pointer label was added after probe c, and a later attempt to catch a natural slow run with the label and the direct timing was cut short (below). That the
-trigger was the display compositor or another program: the sampler's per-process column for `dwm.exe` did not match (all other processes are summed), so only "other processes'
-VRAM use grew" is established; `dwm.exe` was seen holding 7.2 GiB once, after a slow harness run. Why the least recently used big buffer is the unembedding: during a
+trigger was a growing neighbour program: other processes' VRAM use grew from 1.1 to 1.3-2.1 GiB around the event, but the compositor's figure for that run is unknown
+(a sampler bug, see the follow-up below). Why the least recently used big buffer is the unembedding: during a
 prefill it is used only by the last row of the last chunk (an explanation of the choice, not a measured one).
 
 **Side findings.** (1) With another process holding 3 GiB of VRAM the engine crashed at its first request twice (`CUDA unspecified launch failure`: during probe c
@@ -417,3 +418,28 @@ was caught after the guard existed. The repair needs 883 MiB of VRAM that is act
 keeps the old matrix). The guard watches only the unembedding: if Windows moves another buffer (a KV slot, an expert pool tail) the audit (`INK2_SERVE_STATS=1`) shows it but nothing
 repairs it. Not changed: the default `--vram-reserve-mib` (0 in the server). A reserve of 1-2 GiB would leave room for a growing neighbour at 256K at the cost of expert cache, but
 at 1M the pools already hold only 0.25 GiB and there is no room to give. Closing GPU-heavy programs before a long run (README) remains the first measure.
+
+**Follow-up: three clean attempts after the guard existed (`results/slow_state/probe_e1..e3`, `catch_eviction_summary.txt`; no stress of any kind).** The aim was to
+catch a natural eviction and see the guard repair it. None happened, and one attempt was slow for a different reason:
+
+| Attempt | Decode per token | Expert cache / bytes fetched | Audit | Unembedding product | Guard |
+|---|---|---|---|---|---|
+| e1 | 19.5-21.4 ms (fast) | backed off to 85 % (pools did not fit physically), twice the bytes of e3 (990 MB in request 0) | clean | 1.04 ms | silent |
+| e2 | **37.4-38.4 ms (slow)** | normal, 93 %, bytes identical to e3 | clean (all KV buffers 816-1370 GB/s, expert pools and unembedding healthy) | 1.04 ms | silent (correctly) |
+| e3 | 18.6-19.4 ms (fast) | normal, 93 % | clean | 1.05 ms | silent |
+
+So the slow state has more than one cause. The unembedding being moved out of VRAM explains probe c (audit showed the buffer at 29 GB/s) and accounts for +31 ms per token when it
+happens; e2 is a second state of about +19 ms per token (a factor 2.0 over e3 in all four requests) that this investigation does not explain: it was constant while the bytes fetched per
+request fell from 35.8 to 13.5 MB per token (so it is not the host fetches), the engine's dedicated VRAM never moved in the sampler (22.34 GiB throughout), no audited buffer of 32 MiB or more was
+slow, and the CPU load during decode was similar to the fast attempts. Not excluded: a buffer under 32 MiB (the audit does not cover the 24 output-projection matrices of 14 MiB,
+the sliding-window rings, small weights) placed in system memory; a lower GPU clock during the token-by-token decode (the audit and guard measure with back-to-back kernels, which
+may raise the clocks); host-side per-token delays. Probe a's extra of 46 ms is larger than the unembedding's 31 ms alone, so a second component probably overlapped there too.
+
+Corrections to the explanation above. (1) The memory sampler of probes b and c had a bug (a process listed under two adapter IDs, as `dwm.exe` is, got its value overwritten by the second, empty
+instance): the `dwm` column of those CSVs is 0 and the `other` column leaves the compositor out. The statement that the trigger of probe c's eviction was "other processes' VRAM growing" therefore rests on the
+non-compositor processes only (1.1 to 1.3-2.1 GiB around the event); the compositor's figure is unknown for that run, and the adapter totals leave room for only about 0.3 GiB of it. The fixed sampler shows
+`dwm.exe` at 7.2-7.7 GiB allocated in every e* run while the adapter total stayed at 22.9-23.9 GiB with the engine at 21-22.3 GiB: the per-process figure counts memory that is not all resident in VRAM, so
+it must not be read as VRAM taken from the engine. (2) The "growth of another program" trigger is therefore a hypothesis consistent with the timing, not an established cause.
+
+What would settle the open part: sample GPU engine utilisation during a long continuous decode (busy GPU = clock or memory, idle gaps = host side), extend the audit to buffers of 1 MiB and more with batched
+timing (windows below 256 MiB give unusable single-launch timings), and keep the guard and statistics on in the long-running server so that the next natural slow state is recorded with all of this.

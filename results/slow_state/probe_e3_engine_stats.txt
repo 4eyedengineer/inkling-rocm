@@ -1,0 +1,27 @@
+strata: Windows budgets 23748 of this card's 24560 MiB for this process; free VRAM is counted within that (STRATA_WDDM_BUDGET=0: off)
+offload: 14.60 GiB free after the rest, reserve 0 MiB -> 2560 NVFP4 + 371 MXFP8 expert slots (13.52 GiB, 93 % of the experts)
+[audit before READY] SLOW other, 37 MiB: -338 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] SLOW other, 37 MiB: 366 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] SLOW other, 37 MiB: -1267 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] SLOW other, 37 MiB: -1265 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] SLOW other, 37 MiB: -7695 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] SLOW other, 37 MiB: -3300 / 0 / 0 GB/s (start / middle / end)
+[audit before READY] 57 allocations of 32 MiB or more, 20.69 GiB; 6 below 400 GB/s; slowest: other (37 MiB) at -7695 GB/s; KV slots (K, GB/s): 5 K 910 11 K 875 17 K 871 23 K 952 29 K 1001 35 K 932 41 K 829 47 K 999
+[audit before READY] decode unembedding product: 1.10 ms (838 GB/s over 0.92 GB)
+[guard serve] unembedding product 1.05 ms
+[serve] prompt=261000 new=261000 prefill_ms=157995 decode_ms=272 gen=14 decode_fetch_MB=500.9 (35.78 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0
+[audit after request 0] SLOW other, 37 MiB: -611 / 0 / 0 GB/s (start / middle / end)
+[audit after request 0] 57 allocations of 32 MiB or more, 20.69 GiB; 1 below 400 GB/s; slowest: other (37 MiB) at -611 GB/s; KV slots (K, GB/s): 5 K 906 11 K 886 17 K 1380 23 K 906 29 K 898 35 K 905 41 K 907 47 K 902
+[audit after request 0] decode unembedding product: 1.03 ms (892 GB/s over 0.92 GB)
+[guard serve] unembedding product 1.04 ms
+[serve] prompt=261055 new=42 prefill_ms=273 decode_ms=268 gen=14 decode_fetch_MB=427.0 (30.50 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0
+[audit after request 1] SLOW other, 37 MiB: -616 / 0 / 0 GB/s (start / middle / end)
+[audit after request 1] 57 allocations of 32 MiB or more, 20.69 GiB; 1 below 400 GB/s; slowest: other (37 MiB) at -616 GB/s; KV slots (K, GB/s): 5 K 902 11 K 885 17 K 1233 23 K 905 29 K 859 35 K 1354 41 K 904 47 K 910
+[audit after request 1] decode unembedding product: 1.04 ms (885 GB/s over 0.92 GB)
+[guard serve] unembedding product 1.03 ms
+[serve] prompt=261110 new=42 prefill_ms=277 decode_ms=263 gen=14 decode_fetch_MB=271.0 (19.36 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0
+[audit after request 2] SLOW other, 38 MiB: -731 / 0 / 0 GB/s (start / middle / end)
+[audit after request 2] 57 allocations of 32 MiB or more, 20.69 GiB; 1 below 400 GB/s; slowest: other (38 MiB) at -731 GB/s; KV slots (K, GB/s): 5 K 899 11 K 890 17 K 903 23 K 884 29 K 910 35 K 886 41 K 908 47 K 887
+[audit after request 2] decode unembedding product: 1.04 ms (883 GB/s over 0.92 GB)
+[guard serve] unembedding product 1.05 ms
+[serve] prompt=261165 new=42 prefill_ms=283 decode_ms=260 gen=14 decode_fetch_MB=188.9 (13.49 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0

@@ -1,0 +1,16 @@
+attempt 1 (e1): exit 0, request-1 decode 299 ms per 14 tokens, guard fired 0 time(s)
+[guard serve] unembedding product 1.05 ms
+[guard serve] unembedding product 1.05 ms
+[guard serve] unembedding product 1.04 ms
+[guard serve] unembedding product 1.04 ms
+attempt 2 (e2): exit 0, request-1 decode 534 ms per 14 tokens, guard fired 0 time(s)
+[guard serve] unembedding product 1.04 ms
+[guard serve] unembedding product 1.05 ms
+[guard serve] unembedding product 1.07 ms
+[guard serve] unembedding product 1.05 ms
+attempt 3 (e3): exit 0, request-1 decode 268 ms per 14 tokens, guard fired 0 time(s)
+[guard serve] unembedding product 1.05 ms
+[guard serve] unembedding product 1.04 ms
+[guard serve] unembedding product 1.03 ms
+[guard serve] unembedding product 1.05 ms
+finished
