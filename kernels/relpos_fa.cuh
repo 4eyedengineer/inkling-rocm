@@ -32,6 +32,11 @@
 #define INKREL_WMMA(a, b, c) (c)   // only gfx11 (RDNA3) has this WMMA shape; supports_op() rejects other targets
 #endif
 
+// INKREL_ABL (benchmark ablations only, results are wrong): 1 = skip K/V dequant+LDS fill, 2 = skip softmax math, 3 = both
+#ifndef INKREL_ABL
+#define INKREL_ABL 0
+#endif
+
 namespace inkrel {
 
 constexpr int D          = 128;
@@ -65,6 +70,55 @@ struct Params {
 
 __device__ __forceinline__ float half_bits_to_float(uint16_t b) {
     return __half2float(__ushort_as_half(b));
+}
+
+
+// ---- Q8_0 -> F16 dequantisation helpers --------------------------------------------------------------------------
+// int8 q in a byte u8: (u8 ^ 0x80) | 0x6400 is the F16 number 1024 + 128 + q (ulp 1 in [1024, 2048)), so one packed
+// subtract of 1152 gives q exactly and one packed multiply gives q*d with a single rounding - bit-identical to the
+// F32 product rounded to F16 that ggml's own K/V conversion produces.
+typedef _Float16 half2_t __attribute__((ext_vector_type(2)));
+
+__device__ __forceinline__ void deq4(uint32_t w, half2_t d2, uint32_t & o0, uint32_t & o1) {
+    const uint32_t x = w ^ 0x80808080u;
+    const uint32_t a = __builtin_amdgcn_perm(0x64646464u, x, 0x04010400u);   // bytes {x0, 0x64, x1, 0x64}
+    const uint32_t b = __builtin_amdgcn_perm(0x64646464u, x, 0x04030402u);   // bytes {x2, 0x64, x3, 0x64}
+    const half2_t c = {(_Float16) 1152.0f, (_Float16) 1152.0f};
+    const half2_t ha = (__builtin_bit_cast(half2_t, a) - c) * d2;
+    const half2_t hb = (__builtin_bit_cast(half2_t, b) - c) * d2;
+    o0 = __builtin_bit_cast(uint32_t, ha);
+    o1 = __builtin_bit_cast(uint32_t, hb);
+}
+
+// one 34-byte q8_0 block at byte address `a` (2-byte aligned): returns the scale as half2 {d, d} and the 8 dwords of
+// int8 quants q[0..31] in order. Reads 9 aligned dwords, never past the end of the block's row.
+__device__ __forceinline__ void load_q8_block(const char * a, bool valid, half2_t & d2, uint32_t (&q)[8]) {
+    uint32_t r[9];
+    const uintptr_t ua = (uintptr_t) a;
+    const uint32_t * pw = (const uint32_t *) (ua & ~(uintptr_t) 3);
+    const bool odd = (ua & 2) != 0;
+    if (valid) {
+#pragma unroll
+        for (int i = 0; i < 9; ++i) r[i] = pw[i];
+    } else {
+#pragma unroll
+        for (int i = 0; i < 9; ++i) r[i] = 0;
+    }
+    uint32_t dbits;
+    if (odd) {   // block starts at byte 2 of r[0]: scale = r[0].hi, quants start dword-aligned at r[1]
+        dbits = r[0] >> 16;
+#pragma unroll
+        for (int j = 0; j < 8; ++j) q[j] = r[j + 1];
+    } else {     // block starts at byte 0 of r[0]: scale = r[0].lo, quants start at byte 2
+        dbits = r[0] & 0xffffu;
+#pragma unroll
+        for (int j = 0; j < 8; ++j) q[j] = __builtin_amdgcn_alignbyte(r[j + 1], r[j], 2);
+    }
+    d2 = __builtin_bit_cast(half2_t, dbits * 0x00010001u);
+}
+
+__device__ __forceinline__ uint32_t dpp_swap_adjacent(uint32_t x) {   // value of lane (lane ^ 1)
+    return (uint32_t) __builtin_amdgcn_mov_dpp((int) x, 0xB1, 0xF, 0xF, true);
 }
 
 template <int NG, int NQT>   // NG q-heads per KV head, NQT query tiles of 16 per block
@@ -145,32 +199,64 @@ relpos_fa_q8(const Params p) {
         __syncthreads();   // previous tile fully consumed before LDS is overwritten
 
         // ---- cooperative Q8_0 -> F16 tile load -------------------------------------------------------------------
-        // one u16 word per thread-iteration: 17 words per q8_0 block (1 scale + 16 pairs of int8)
-        constexpr int WORDS_PER_ROW = BLOCKS_HD * 17;   // 68
-        for (int i = tid; i < TILE_K * WORDS_PER_ROW; i += NTHR) {
-            const int jj = i / WORDS_PER_ROW;
-            const int w  = i - jj * WORDS_PER_ROW;
-            const int b  = w / 17;
-            const int wi = w - b * 17;
-            if (wi == 0) continue;
+        // unit = (tensor T, q8_0 block b, key): 2 * 4 * 64 units over the block's threads. Lanes of a wave are 32
+        // consecutive keys of the same (T, b), so the branches below are wave-uniform. K rows are written as 16-byte
+        // vectors; V is written transposed (dim-major) as dwords holding two adjacent keys, assembled with a lane swap.
+#if INKREL_ABL == 1 || INKREL_ABL == 3
+        for (int u = tid; u < 0; u += NTHR) {
+#else
+        for (int u = tid; u < 2 * BLOCKS_HD * TILE_K; u += NTHR) {
+#endif
+            const int grp = u / TILE_K;
+            const int jj  = u - grp * TILE_K;
+            const int T   = grp / BLOCKS_HD;
+            const int b   = grp - T * BLOCKS_HD;
             const int key = key0 + jj;
-            float2 kv2 = make_float2(0.f, 0.f), vv2 = make_float2(0.f, 0.f);
-            if (key < p.n_kv) {
-                const char * kb = p.k + (int64_t) key * p.k_nb1 + (int64_t) hkv * p.k_nb2 + b * Q8_BYTES;
-                const char * vb = p.v + (int64_t) key * p.v_nb1 + (int64_t) hkv * p.v_nb2 + b * Q8_BYTES;
-                const float kd = half_bits_to_float(*(const uint16_t *) kb);
-                const float vd = half_bits_to_float(*(const uint16_t *) vb);
-                const uint16_t kq = *(const uint16_t *) (kb + 2 * wi);
-                const uint16_t vq = *(const uint16_t *) (vb + 2 * wi);
-                kv2 = make_float2(kd * (float) (int8_t) (kq & 0xff), kd * (float) (int8_t) (kq >> 8));
-                vv2 = make_float2(vd * (float) (int8_t) (vq & 0xff), vd * (float) (int8_t) (vq >> 8));
+            const bool valid = key < p.n_kv;
+            const char * src = (T == 0 ? p.k + (int64_t) key * p.k_nb1 + (int64_t) hkv * p.k_nb2
+                                       : p.v + (int64_t) key * p.v_nb1 + (int64_t) hkv * p.v_nb2) + b * Q8_BYTES;
+            half2_t d2;
+            uint32_t q[8];
+            load_q8_block(src, valid, d2, q);
+            uint32_t o[16];   // dims 4j..4j+3 of this key: o[2j] = (4j, 4j+1), o[2j+1] = (4j+2, 4j+3)
+#pragma unroll
+            for (int j = 0; j < 8; ++j) deq4(q[j], d2, o[2 * j], o[2 * j + 1]);
+
+            if (T == 0) {
+                uint4 * dst = (uint4 *) (Klds + jj * K_STR + b * Q8_BLOCK);
+#pragma unroll
+                for (int k = 0; k < 4; ++k) dst[k] = make_uint4(o[4 * k], o[4 * k + 1], o[4 * k + 2], o[4 * k + 3]);
+            } else {
+                // lane pair (even key, odd key) jointly writes dword = {key even, key odd} for every dim:
+                // the even lane owns the dim groups j = 0,2,4,6, the odd lane j = 1,3,5,7
+                const int par = lane & 1;
+                uint32_t keep[8], send[8];
+#pragma unroll
+                for (int m = 0; m < 4; ++m) {
+#pragma unroll
+                    for (int e = 0; e < 2; ++e) {
+                        const uint32_t ev = o[2 * (2 * m) + e], od = o[2 * (2 * m + 1) + e];
+                        keep[2 * m + e] = par ? od : ev;
+                        send[2 * m + e] = par ? ev : od;
+                    }
+                }
+                uint32_t recv[8];
+#pragma unroll
+                for (int i = 0; i < 8; ++i) recv[i] = dpp_swap_adjacent(send[i]);
+                const uint32_t sel_lo = par ? 0x01000504u : 0x05040100u;
+                const uint32_t sel_hi = par ? 0x03020706u : 0x07060302u;
+                _Float16 * vcol = Vt + (jj & ~1);
+#pragma unroll
+                for (int m = 0; m < 4; ++m) {
+                    const int j = 2 * m + par;
+#pragma unroll
+                    for (int e = 0; e < 2; ++e) {
+                        const int dim = b * Q8_BLOCK + 4 * j + 2 * e;
+                        *(uint32_t *) (vcol + (dim + 0) * V_STR) = __builtin_amdgcn_perm(recv[2 * m + e], keep[2 * m + e], sel_lo);
+                        *(uint32_t *) (vcol + (dim + 1) * V_STR) = __builtin_amdgcn_perm(recv[2 * m + e], keep[2 * m + e], sel_hi);
+                    }
+                }
             }
-            const int dim = b * Q8_BLOCK + 2 * (wi - 1);
-            _Float16 * kd2 = Klds + jj * K_STR + dim;
-            kd2[0] = (_Float16) kv2.x;
-            kd2[1] = (_Float16) kv2.y;
-            Vt[(dim + 0) * V_STR + jj] = (_Float16) vv2.x;
-            Vt[(dim + 1) * V_STR + jj] = (_Float16) vv2.y;
         }
         __syncthreads();
 
@@ -229,7 +315,11 @@ relpos_fa_q8(const Params p) {
             float sum = 0.0f;
 #pragma unroll
             for (int kb = 0; kb < TILE_K / 16; ++kb) {
+#if INKREL_ABL == 2 || INKREL_ABL == 3
+                const float pv = s[kb][v] - m_new;
+#else
                 const float pv = __expf(s[kb][v] - m_new);
+#endif
                 sum += pv;
                 Pw[(2 * v + lh) * P_STR + kb * 16 + lc] = (_Float16) pv;
             }
