@@ -65,7 +65,18 @@ def make_app(args):
     def raise_exception(msg):
         raise jinja2.TemplateError(msg)
 
-    env = jinja2.Environment(loader=jinja2.BaseLoader(), trim_blocks=False, lstrip_blocks=False)
+    from jinja2.ext import Extension
+
+    class GenerationTag(Extension):
+        """Hugging Face's {% generation %} ... {% endgeneration %} marks assistant tokens for training masks; here it is a pass-through"""
+        tags = {'generation'}
+
+        def parse(self, parser):
+            next(parser.stream)
+            body = parser.parse_statements(['name:endgeneration'], drop_needle=True)
+            return jinja2.nodes.Scope(body)
+
+    env = jinja2.Environment(loader=jinja2.BaseLoader(), trim_blocks=False, lstrip_blocks=False, extensions=[GenerationTag])
     env.filters['tojson'] = lambda v, sort_keys=False, separators=None, **kw: json.dumps(
         v, sort_keys=sort_keys, separators=tuple(separators) if separators else None, ensure_ascii=False)
     env.globals['raise_exception'] = raise_exception

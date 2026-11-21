@@ -118,7 +118,9 @@ wired into the engine in this pass.
   about 7 tok/s because only 3 % of the experts fit in VRAM next to the KV cache.
 * Decode at 1M is bound by expert fetches from host RAM (about 1.8 GB per token with a 0.25 GiB cache); a time-multiplexed
   VRAM plan (prefill buffers freed for a larger expert cache after prefill) and loop-aware cache policy are the next changes.
-* The OpenAI endpoint does not parse tool calls or reasoning blocks; output is the text with control tokens removed.
+* The OpenAI endpoint (`server/ink2_server.py`) was smoke-tested at 16K context: non-streaming and SSE streaming chat completions, `reasoning_effort`, and
+  HTTP 400 `context_length_exceeded` for a prompt that does not fit (nothing is truncated). It does not parse tool calls or reasoning blocks: the model's
+  visible reasoning text comes back inside `content`, with control tokens removed. It has not been run at the full 1M context.
 * The GGUF-derived tokenizer uses `ignore_merges` like the official tokenizer; it differs from llama.cpp's tokenizer on rare
   inputs (1 position in the first 19,000 tokens of the test text).
 * Quality beyond exact-copy retrieval (multi-document reasoning, code-base analysis) at long context is not measured.
