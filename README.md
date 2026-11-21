@@ -1,0 +1,53 @@
+# Inkling-2-Mini on an RX 7900 XTX - Strata-native engine, 1M context
+
+Native Windows / ROCm (HIP, gfx1100) inference of **Inkling-2-Mini** (looped 26.4B MoE) with a Strata-style,
+model-specific engine. Weights: the **Unsloth UD-Q8_K_XL** GGUF, converted losslessly to the layout the engine loads.
+KV cache: int8 (Strata `kv_q8` family, 8.25 bits/value, optional Walsh-Hadamard rotation `i8r`). No context is truncated,
+summarised or evicted; no layer or loop pass is skipped.
+
+llama.cpp is kept **only as an optional correctness reference** (CPU backend logits, tokenizer parity); it is not in the
+inference path.
+
+## What runs
+
+| Piece | Where | Status |
+|---|---|---|
+| Engine | `strata-ink2/` (branch `inkling-hip-gfx1100`, Strata's `src/inkling2/ink2_engine.cu`) | builds with ROCm clang for gfx1100, runs on the 7900 XTX |
+| Weights | `models/Inkling-2-Mini-UD-Q8_K_XL.gguf` -> `models/inkling-q8kxl-official-layout/` | converted by `tools/gguf_to_official.py`: 822/822 tensors match the official names/dtypes/shapes; 0 inexact BF16 values, 0 inexact MXFP8 blocks |
+| Tokenizer + chat template | built from the GGUF by `tools/gguf_tokenizer.py` | parity checked against the reference tokenizer (see `docs/02_results.md`) |
+| OpenAI endpoint | `server/ink2_server.py` | `/v1/chat/completions` (+ streaming), `/v1/models`, `/health` |
+| Correctness | `tools/compare_logits.py` vs llama.cpp pure-CPU logits | KL 1.4e-3 .. 3.0e-3, top-1 96.5-98.8 % (4 x 512 tokens) |
+| Long-context tests | `tests/ink2_longctx.py` | exact-match needles + multihop through the engine's own prefix-reusing serve protocol |
+
+## Reproduce (Windows 11, RX 7900 XTX, Adrenalin driver)
+
+```powershell
+# 0. toolchain (isolated, no admin): ROCm 10.2.0 wheels from AMD's TheRock index + Visual Studio 2022 C++ build tools
+inkling-rocm\scripts\install_rocm.bat
+# 1. model (22.9 GB, resumable, SHA-256 verified against Hugging Face)
+python inkling-rocm\scripts\download_model.py --out models\Inkling-2-Mini-UD-Q8_K_XL.gguf
+# 2. convert to the engine's layout (5 min) and build the tokenizer
+uv venv .tools-venv --python 3.12; uv pip install --python .tools-venv\Scripts\python.exe numpy tokenizers jinja2
+.tools-venv\Scripts\python.exe -I inkling-rocm\tools\gguf_to_official.py models\Inkling-2-Mini-UD-Q8_K_XL.gguf models\inkling-q8kxl-official-layout
+.tools-venv\Scripts\python.exe -I inkling-rocm\tools\gguf_tokenizer.py models\Inkling-2-Mini-UD-Q8_K_XL.gguf models\inkling-q8kxl-official-layout
+# 3. build the engine (about 20 s); the 1M build keeps only 16 expert-fetch slots so it fits next to a 15.7 GiB KV cache
+inkling-rocm\scripts\build_ink2.bat -DINK2_FETCH_MAX=16
+# 4. serve
+.tools-venv\Scripts\python.exe -I inkling-rocm\server\ink2_server.py --ctx 1048576 --chunk 512
+```
+
+Before a 1M run close GPU-heavy apps (browser, OBS, games): the Windows display compositor already holds 3-5 GiB of VRAM
+and the 1M KV cache leaves only a few hundred MiB for experts. Close large RAM users too: the 14.8 GiB of experts must stay
+pinned in host memory (Windows caps pinned memory at about half of the RAM).
+
+## Layout
+
+```
+kernels/relpos_fa.cuh      fused relative-bias flash attention, Q8 K/V, WMMA gfx11 (45 TFLOP/s, standalone-verified)
+tools/                     gguf_to_official, gguf_tokenizer, compare_logits, check_layout, check_tokenizer, ...
+tests/                     relpos_fa_test (kernel vs double CPU ref), ink2_longctx (retrieval), diff_evalcb (backend diff)
+scripts/                   toolchain, build, memory planner, staged runs
+server/ink2_server.py      OpenAI-compatible endpoint
+docs/                      01 audit and route, 02 results and limits
+results/                   raw logs and JSON of every measurement quoted in docs/
+```

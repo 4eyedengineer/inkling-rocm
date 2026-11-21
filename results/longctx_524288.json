@@ -1,0 +1,101 @@
+{
+ "ctx": 524288,
+ "haystack_tokens": 523808,
+ "kv": "i8r",
+ "chunk": 2048,
+ "tests": [
+  {
+   "kind": "needle",
+   "token_pos": 924,
+   "expected": "05256NF111",
+   "answer": "05256NF111\n[note 4006] The",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 523835,
+    "prefill_ms": 813817.0,
+    "decode_ms": 1093.0,
+    "finish": "length"
+   },
+   "seconds": 815.0
+  },
+  {
+   "kind": "needle",
+   "token_pos": 32542,
+   "expected": "WV95B70YXF",
+   "answer": "WV95B70YXF\n[note 4007]",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 523876,
+    "prefill_ms": 888.0,
+    "decode_ms": 1043.0,
+    "finish": "length"
+   },
+   "seconds": 2.0
+  },
+  {
+   "kind": "needle",
+   "token_pos": 130022,
+   "expected": "V45Y2H4KWN",
+   "answer": "V45Y2H4KWN\n[note 4008",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 523916,
+    "prefill_ms": 899.0,
+    "decode_ms": 1054.0,
+    "finish": "length"
+   },
+   "seconds": 2.0
+  },
+  {
+   "kind": "needle",
+   "token_pos": 261060,
+   "expected": "CVZ1Y40M9W",
+   "answer": "CVZ1Y40M9W\n[note 4009",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 523957,
+    "prefill_ms": 901.0,
+    "decode_ms": 1049.0,
+    "finish": "length"
+   },
+   "seconds": 2.0
+  },
+  {
+   "kind": "needle",
+   "token_pos": 523775,
+   "expected": "A34XA4D91N",
+   "answer": "A34XA4D91N\n[note 4010",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 523998,
+    "prefill_ms": 896.0,
+    "decode_ms": 1054.0,
+    "finish": "length"
+   },
+   "seconds": 2.0
+  },
+  {
+   "kind": "multihop",
+   "token_pos": null,
+   "expected": "6123639",
+   "answer": "6123639\n[note 4011\n\nQuestion: What",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 524045,
+    "prefill_ms": 933.0,
+    "decode_ms": 1055.0,
+    "finish": "length"
+   },
+   "seconds": 2.1
+  }
+ ],
+ "passed": 6,
+ "total": 6,
+ "wall_seconds": 1334
+}

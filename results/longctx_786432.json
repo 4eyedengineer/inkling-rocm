@@ -1,0 +1,101 @@
+{
+ "ctx": 786432,
+ "haystack_tokens": 785952,
+ "kv": "i8r",
+ "chunk": 2048,
+ "tests": [
+  {
+   "kind": "needle",
+   "token_pos": 924,
+   "expected": "05256NF111",
+   "answer": "05256NF111\nQuestion: What is the access code of",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 785979,
+    "prefill_ms": 1639944.0,
+    "decode_ms": 1014.0,
+    "finish": "length"
+   },
+   "seconds": 1641.1
+  },
+  {
+   "kind": "needle",
+   "token_pos": 129885,
+   "expected": "WV95B70YXF",
+   "answer": "WV95B70YXF\nQuestion: What is the access",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 786020,
+    "prefill_ms": 1595.0,
+    "decode_ms": 992.0,
+    "finish": "length"
+   },
+   "seconds": 2.7
+  },
+  {
+   "kind": "needle",
+   "token_pos": 260769,
+   "expected": "V45Y2H4KWN",
+   "answer": "V45Y2H4KWN\nQuestion: What is the",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 786060,
+    "prefill_ms": 1584.0,
+    "decode_ms": 957.0,
+    "finish": "length"
+   },
+   "seconds": 2.7
+  },
+  {
+   "kind": "needle",
+   "token_pos": 523905,
+   "expected": "CVZ1Y40M9W",
+   "answer": "CVZ1Y40M9W\nQuestion: What is the",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 786101,
+    "prefill_ms": 1589.0,
+    "decode_ms": 939.0,
+    "finish": "length"
+   },
+   "seconds": 2.6
+  },
+  {
+   "kind": "needle",
+   "token_pos": 785540,
+   "expected": "A34XA4D91N",
+   "answer": "A34XA4D91N\nQuestion: What is the access",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 786142,
+    "prefill_ms": 1589.0,
+    "decode_ms": 953.0,
+    "finish": "length"
+   },
+   "seconds": 2.6
+  },
+  {
+   "kind": "multihop",
+   "token_pos": null,
+   "expected": "6123639",
+   "answer": "6123639\nQuestion: What is the access code of",
+   "ok": true,
+   "engine": {
+    "generated": 14,
+    "prompt_tokens": 786189,
+    "prefill_ms": 1661.0,
+    "decode_ms": 991.0,
+    "finish": "length"
+   },
+   "seconds": 2.8
+  }
+ ],
+ "passed": 6,
+ "total": 6,
+ "wall_seconds": 1747
+}
