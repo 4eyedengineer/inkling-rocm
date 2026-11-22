@@ -1,0 +1,15 @@
+building a 262,144-token haystack ...
+  calibration 0: 258,237 tokens for 1,983 paragraphs (130.10/paragraph)
+  calibration 1: 265,254 tokens for 2,035 paragraphs (130.23/paragraph)
+  calibration 2: 264,940 tokens for 2,033 paragraphs (130.20/paragraph)
+haystack: 261,728 tokens (43s); facts at token positions [924, 32715, 130550, 261606]
+engine: READY 262144 stop
+  prefill 131,072/261,755 tokens  2754 tok/s (running avg)  48s
+  prefill 261,755/261,755 tokens  2192 tok/s (running avg)  119s
+needle@924: PASS expected=05256NF111 got='05256NF111\n[note 2010] The' prompt_tokens=261,755 prefill=119s decode=275ms
+needle@32715: PASS expected=WV95B70YXF got='WV95B70YXF\n[note 2011]' prompt_tokens=261,796 prefill=0s decode=255ms
+needle@130550: PASS expected=V45Y2H4KWN got='V45Y2H4KWN\n[note 2012' prompt_tokens=261,836 prefill=0s decode=257ms
+needle@261606: PASS expected=CVZ1Y40M9W got='CVZ1Y40M9W\n[note 2013' prompt_tokens=261,877 prefill=0s decode=253ms
+multihop@None: PASS expected=2278993 got='2278993\n[note 2014\n\nQuestion: What' prompt_tokens=261,924 prefill=0s decode=254ms
+5/5 passed in 193s
+exit 0
