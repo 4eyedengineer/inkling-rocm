@@ -525,7 +525,7 @@ What would still help the decode is fewer, fused small kernels (about 1 ms, neve
 | Gate "down" product (64 outputs, K = 4608, one SGEMM at 1.7 TFLOP/s) as 18 strided-batched split-K SGEMMs plus a fixed-order sum (`INK2_GATE_SPLITK`, default 18) | that step 1115 -> 344 ms of the profile; clean A/B of the whole prefill: 11,038 and 11,141 ms -> 10,591 and 10,612 ms, i.e. +4.5% (2,955 -> 3,090 tok/s). KL against the CPU reference over 4 chunks of 512: 0.00227 (one SGEMM) and 0.00230 (split), the same noise floor as section 11.7. Kept. |
 | Prefill chunk size 1024, 2048, 4096, 8192 | 2,814, 3,024, 2,921 tok/s; 8192 printed no result (not investigated); 2048 stays |
 
-Correction: the message of commit `ef54480` in strata-ink2 says "+9.7%". That number compared a profiled run (every probe synchronises) with an unprofiled one; the clean figure is the +4.5% above.
+Correction: the message of commit `56785b8` in strata-ink2 says "+9.7%". That number compared a profiled run (every probe synchronises) with an unprofiled one; the clean figure is the +4.5% above.
 
 Prefill profile at 32K after the change (INK2_PROF=1, shares not totals): expert GEMM gate/up 23.5%, expert GEMM down 12.3%, attention kernel 18.3%, q/k/v GEMMs 12.7%, wo and gate multiply 6.6%,
 message gates 9.2% (rms2 2.0, down 2.9, fg 1.8, mix 2.6), router + plan 2.9%, SwiGLU 2.1%, combine 2.0%, expert-input gather 1.0%. The expert GEMMs do about 47 TFLOP/s of useful work

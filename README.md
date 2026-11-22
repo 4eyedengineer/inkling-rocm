@@ -8,11 +8,21 @@ summarised or evicted; no layer or loop pass is skipped.
 llama.cpp is kept **only as an optional correctness reference** (CPU backend logits, tokenizer parity); it is not in the
 inference path.
 
+## Status (2026-11-23)
+
+Everything below was measured on one machine (RX 7900 XTX 24 GB, 32 GB RAM, Windows 11, ROCm 10.2.0 wheels). Nothing is claimed beyond `results/` and `docs/02_results.md`.
+
+* 1M context: exact-match retrieval 9/9 (8 planted facts and a multihop question), prefill of 1,047,931 tokens in 2,199 s, decode about 10.5 tok/s (`docs/02_results.md`, section 11.10).
+* The newer transposed fused prefill attention (section 11.11) is checked at 128K and 256K (5/5 each, 256K prefill in 119 s). It has **not** been run at 1M: the 1M result above used the previous kernel.
+* Open: at 256K the decode is sometimes twice as slow in a fresh engine process (about 1 start in 6); the cause is not found (section 11.8).
+* Speculative decoding (`--spec 1`) runs but is slower than plain decoding here, so it stays off (section 11.9).
+* The weights are not in this repository (see "Reproduce").
+
 ## What runs
 
 | Piece | Where | Status |
 |---|---|---|
-| Engine | `strata-ink2/` (branch `inkling-hip-gfx1100`, Strata's `src/inkling2/ink2_engine.cu`) | builds with ROCm clang for gfx1100, runs on the 7900 XTX |
+| Engine | `strata-ink2/` = https://github.com/Canahmetozguven/Strata, branch `inkling-hip-gfx1100` (Strata's `src/inkling2/ink2_engine.cu`; upstream: baptisterajaut/Strata) | builds with ROCm clang for gfx1100, runs on the 7900 XTX |
 | Weights | `models/Inkling-2-Mini-UD-Q8_K_XL.gguf` -> `models/inkling-q8kxl-official-layout/` | converted by `tools/gguf_to_official.py`: 822/822 tensors match the official names/dtypes/shapes; 0 inexact BF16 values, 0 inexact MXFP8 blocks |
 | Tokenizer + chat template | built from the GGUF by `tools/gguf_tokenizer.py` | parity checked against the reference tokenizer (see `docs/02_results.md`) |
 | OpenAI endpoint | `server/ink2_server.py` | `/v1/chat/completions` (+ streaming), `/v1/models`, `/health` |
@@ -53,3 +63,7 @@ server/ink2_server.py      OpenAI-compatible endpoint
 docs/                      01 audit and route, 02 results and limits
 results/                   raw logs and JSON of every measurement quoted in docs/
 ```
+
+## License
+
+Copyright 2026 Can Ahmet Ozguven. Apache License 2.0 (`LICENSE`). The engine in the Strata fork keeps Strata's own license (MIT); `patches/` apply to llama.cpp (MIT); the model, thinkingmachines/Inkling-2-Mini, is Apache-2.0.
