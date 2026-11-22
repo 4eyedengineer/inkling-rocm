@@ -1,0 +1,15 @@
+loaded layer 1/24, 0.9 GiB in VRAMloaded layer 2/24, 1.0 GiB in VRAMloaded layer 3/24, 1.0 GiB in VRAMloaded layer 4/24, 1.1 GiB in VRAMloaded layer 5/24, 1.1 GiB in VRAMloaded layer 6/24, 1.2 GiB in VRAMloaded layer 7/24, 1.2 GiB in VRAMloaded layer 8/24, 1.3
+offload: 18.46 GiB free after the rest, reserve 0 MiB -> 2560 NVFP4 + 479 MXFP8 expert slots (14.34 GiB, 98 % of the experts)
+load 15.9 s, 18.73 GiB in VRAM (ctx 16384)
+[guard serve] unembedding product 1.05 ms
+[serve] t=3066248 prompt=8000 new=8000 prefill_ms=2207 decode_ms=471 gen=40 decode_fetch_MB=238.1 (5.95 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=3413
+[serve-tok] steps=39  per step: whole 12.04 ms (graph on the GPU 10.57, min 10.19 max 11.79; rest 1.47)  sample+print 0.019 ms  shader clock mean 3115 MHz (min 2808 max 3193)
+[serve-host] per step: position copy 0.006 ms, embedding row 0.000, graph launch call 0.433, wait for the GPU 11.579, logits copy 0.021
+[guard serve] unembedding product 1.05 ms
+[serve] t=3066851 prompt=8081 new=42 prefill_ms=105 decode_ms=465 gen=40 decode_fetch_MB=32.8 (0.82 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=3413
+[serve-tok] steps=39  per step: whole 11.91 ms (graph on the GPU 10.40, min 10.17 max 11.17; rest 1.51)  sample+print 0.018 ms  shader clock mean 3107 MHz (min 3078 max 3167)
+[serve-host] per step: position copy 0.006 ms, embedding row 0.000, graph launch call 0.423, wait for the GPU 11.459, logits copy 0.022
+[guard serve] unembedding product 1.04 ms
+[serve] t=3067452 prompt=8162 new=42 prefill_ms=106 decode_ms=463 gen=40 decode_fetch_MB=41.1 (1.03 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=3413
+[serve-tok] steps=39  per step: whole 11.86 ms (graph on the GPU 10.33, min 10.20 max 10.66; rest 1.53)  sample+print 0.018 ms  shader clock mean 3101 MHz (min 3066 max 3142)
+[serve-host] per step: position copy 0.005 ms, embedding row 0.000, graph launch call 0.408, wait for the GPU 11.428, logits copy 0.021

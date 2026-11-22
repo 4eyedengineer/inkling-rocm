@@ -629,3 +629,14 @@ the machine was in use (the user stopped the test because it holds the RAM for t
 (21.4 GiB free before the run; the lowest memory available to Windows during the run was 4,982 MiB, watched by a script that would have stopped the test below 1,200 MiB). Result: **5/5** (needles at 924, 32,715, 130,550, 261,606 and the multihop question, every answer exact);
 prefill of 261,755 tokens **119.4 s** (section 4: 272 s at the start of the speed work, 158 s with the previous fused kernel); the 14-token answers took 253-275 ms (18-20 ms per token, the fast state of section 11.8). With sections 11.10 and 11.11 the transposed kernel is now checked at 128K and 256K and the
 1M run of 11.10 used the previous kernel; the server's default 1M engine file is unchanged.
+
+### 11.12 Merge with the current upstream `feat/inkling2` (2026-11-23; local branch `port-upstream-feat-inkling2`, not pushed)
+
+The engine branch was based on a 354-commit-old upstream snapshot. Merging the current `feat/inkling2` gave one conflicted file, `ink2_engine.cu` (23 hunks), resolved by hand: upstream's gfx11 WMMA header replaces our `ink2_wmma_gfx11.h`;
+upstream's `--kv-grow` (growable K/V mapped as the context grows, with the expert pools giving memory back), its CPU expert ring, conversation cache and picture input come in; ours carried over: the transposed fused attention and the other kernels of 11.3-11.11, the physical-fit
+back-off for the fixed expert pools, the tight-budget slot minimum, host-resident KV slots, the snapshots (now mapping the K/V rows first under `--kv-grow`), the unembedding guard, the serve statistics and the in-graph stamps.
+The POSIX-only GGUF mapping is switched off on Windows (the converted safetensors layout is unaffected), and `build_ink2.bat` now also compiles the two extra upstream sources (`ink2_cpu.cpp`, `ink2_image.cpp`).
+
+Short checks of the merged build (RX 7900 XTX, machine otherwise idle, lowest memory available to Windows 4,470 MiB): KL against the CPU reference over 4 chunks of 512 tokens is **identical to the digit** to the run before the merge (0.001804, 0.001634, 0.002827, 0.003458);
+16K serve run: decode 11.6-11.8 ms per token (11.9-12.1 before the merge), graph 10.33 ms, unembedding product 1.04 ms, expert pool 98 %; snapshot of 8,000 tokens: saved in 162 ms, loaded in 129 ms, 24 greedy tokens identical after a restart.
+Not checked on the merged build: 128K / 256K / 1M retrieval, `--kv-grow`, the upstream defaults that changed (the expert margin is 128 MiB upstream, 384 MiB in the 1M run of 11.10), the CUDA and SYCL builds.

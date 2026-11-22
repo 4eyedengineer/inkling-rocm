@@ -1,0 +1,7 @@
+A request 1: prompt 8000, prefill 2204 ms, 24 tokens
+A SAVED 8023 416358764 162   (SAVED <tokens> <bytes> <ms>)
+A request 2 (same process): prefill 118 ms
+snapshot file: 416.4 MB
+B LOADED 8023 416358764 129   (LOADED <tokens> <bytes> <ms>)
+B request 2 (after LOAD): prefill 189 ms (a full prefill of 8065 tokens took 2204 ms in A)
+tokens identical: True
