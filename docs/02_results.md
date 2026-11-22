@@ -466,3 +466,25 @@ All four attempts were fast, so there is nothing to compare yet; this is the ref
 Counting both series, 7 natural attempts since the guard existed: 1 slow (e2), 0 evictions. The slow state is therefore rare (about one in seven here) and a hunt for it costs about 6.5 minutes of GPU time per attempt.
 A by-product: the host part of a step is 1.5-2.1 ms (8-9 % of a 256K step; 1.65 ms of 12.1 ms, 14 %, at 16K). The graph itself is not the only cost; keeping the position, the embedding and the argmax on the
 device might remove part of it (not tried; this accounting does not split the 1.5-2.1 ms into its pieces).
+
+**Third follow-up: the second slow state caught with per-token accounting (`results/slow_state/probe_g1..g4`, `catch_eviction_summary_g.txt`).** Three fast attempts (g1-g3), then g4 was slow:
+37.4-38.3 ms per token, the same figures as e2 (37.4-38.4 ms), in all four requests. Fast and slow side by side (request 1-3 averages, 13 steps each):
+
+| | g1-g3 and f1-f4 (fast) | g4 (slow) |
+|---|---|---|
+| Decode graph on the GPU | 18.3-19.5 ms | **38.5-39.4 ms** (2.0x) |
+| Host side of the step (uploads, launch, copy) | 1.5-2.1 ms | 1.7-1.9 ms |
+| Sampling and printing | 0.02-0.05 ms | 0.03-0.04 ms |
+| Shader clock after the graph | 2.7-2.95 GHz mean, 2.58-3.22 single reads | **3.14-3.16 GHz**, 3.14-3.17 single reads (very steady) |
+| Unembedding product | 1.03-1.07 ms | 1.04-1.06 ms |
+| Audit, all allocations of 32 MiB or more, KV slots | 816-1370 GB/s, healthy | 849-919 GB/s, healthy |
+| Startup (expert slots, VRAM in use, offload line), bytes fetched per request | identical | identical |
+| Engine dedicated VRAM in the sampler | 22.34 GiB at most | 22.34 GiB at most |
+| Prefill of 261,000 tokens | 155.8-157.1 s (e series 158.0-159.8 s) | 160.5 s (inside the e series' range: not a clear difference) |
+
+What this settles, and what it does not. The host is not the cause (its part is the same) and a low shader clock is not the cause (the clock is higher and steadier than in the fast runs). The whole difference
+is inside the GPU time of the decode graph, a factor of 2.0 in two independent occurrences (e2 and g4). A shader clock at its maximum together with half the speed fits a memory-bound slowdown (less
+power drawn, so the core boosts), but that is a reading of one number, not a measurement; the card's memory clock cannot be read from inside a kernel, and the streaming audit (900 GB/s on every audited buffer) does
+not show the slowdown, so whatever is slow is something the audit does not exercise (short, scattered reads; a buffer under 32 MiB; the memory clock during the graph's many short kernels; page size of the allocations).
+Not measured: which kernels of the graph are slower, and whether the slowdown depends on the context length. A context-length check inside a slow process (`--tail-short`, added to the probe and to
+`catch_eviction.sh` but not yet run) and per-section device timestamps inside the decode graph are the two ways to find out.

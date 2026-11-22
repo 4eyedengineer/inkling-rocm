@@ -38,6 +38,7 @@ def main():
     ap.add_argument('--hog-start', type=int, default=5)
     ap.add_argument('--hog-stop', type=int, default=11)
     ap.add_argument('--audit-every', type=int, default=0)
+    ap.add_argument('--tail-short', type=int, default=0, help='after the chained requests: two requests at this short context in the same engine process (a context-dependence check of a slow state)')
     a = ap.parse_args()
     base = read_ids(a.ids)[:a.base_tokens]
     extra_src = read_ids(a.extra_ids)
@@ -102,6 +103,15 @@ def main():
             time.sleep(a.sleep)
     if hog is not None:
         open(hog_stop, 'w').close(); hog.wait(timeout=60)
+    if a.tail_short > 0:   # same process, short context: a fresh prefill of the first --tail-short tokens, then one chained request
+        prompt = list(base[:a.tail_short])
+        for j in range(2):
+            toks, done, w0, w1 = gen_request(prompt)
+            done.update({'i': f'tail{j}', 'wall_start': w0, 'wall_end': w1, 'hog': False})
+            rows.append(done)
+            print(f"tail {j}: prompt {done['prompt']:7d} prefill {done['prefill_ms']:9.0f} ms  decode {done['decode_ms']:6.0f} ms for {done['generated']} tokens "
+                  f"({done['decode_ms'] / max(done['generated'], 1):5.1f} ms/token)", flush=True)
+            prompt = prompt + toks + extra_src[:a.extra]
     p.stdin.write('QUIT\n'); p.stdin.flush()
     try:
         p.wait(timeout=60)
