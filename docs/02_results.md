@@ -566,3 +566,21 @@ after some dozens of tokens (the verify block uses the batched arithmetic: near-
 Decision: `--spec` stays off.
 
 **Unembedding guard coverage.** Not extended. The unembedding matrix is the only large buffer that no prefill touches; the KV slots, expert pools and dense weights are read in every chunk, and the audit found them healthy in both slow runs.
+
+### 11.10 The full 1M run with every kernel of sections 11.3-11.9 (2026-11-22)
+
+`ink2_longctx.py --ctx 1048576 --positions 924,32542,129999,261205,524796,787521,922107,end --multihop --chunk 1024 --kv i8r`, engine built with `-DINK2_FETCH_MAX=16` (decode attention, fp16 GEMMs, fused prefill attention, host decode path, gate split-K, unembedding guard),
+`INK2_SERVE_STATS=1`. Result files: `results/longctx_1048576_round3.json`, `results/round3/engine_1m_round3.log`. Nothing else was running on the machine.
+
+| | 1M run of section 4 (older build) | This run | Change |
+|---|---|---|---|
+| Retrieval, 8 planted facts + multihop | 9/9 | **9/9** (depths 924 ... 1,047,828, each answer exact) | same |
+| Prefill of 1,047,931 tokens | 3,135 s (334 tok/s) | **2,199 s (476 tok/s)** | 1.43x faster |
+| Expert cache (VRAM pools) | 3 % of the experts (0.47 GiB) | 9 % of the experts (1.38 GiB: 264 NVFP4 + 36 MXFP8 slots) | not investigated why the pool is larger |
+| Decode of 14 tokens at 1,048,000 positions | 1.95 s (about 7 tok/s) | 1.21-1.30 s (92-99 ms per token, **10.2-11.1 tok/s**); GPU time of the graph 90-98 ms, host part 1.6-2.7 ms | about 1.5x faster |
+| Expert bytes fetched per decoded token | about 1.8 GB estimated | 660-850 MB measured | |
+| Unembedding product after the prefill | | 1.04-1.19 ms (guard silent) | |
+
+Part of the decode and prefill gain at 1M comes from the larger expert cache (9 % against 3 %), so it is not all kernel speed; the cause of the larger pool was not investigated (a hypothesis: the fused prefill attention no longer builds the
+`[T][NQ][EXTENT]` bias tensor). The prefill rate falls with the position as the attention grows: 901 tok/s average at 196K, 665 at 524K, 556 at 786K, 476 at 1.05M. The synthetic retrieval says nothing about general recall
+quality at 1M (section 4). The server's default engine file `build-ink2/strata-ink2-fm16.exe` is now this build; the previous one is kept as `strata-ink2-fm16.old_build.exe`.
