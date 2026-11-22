@@ -12,7 +12,7 @@ inference path.
 
 Everything below was measured on one machine (RX 7900 XTX 24 GB, 32 GB RAM, Windows 11, ROCm 10.2.0 wheels). Nothing is claimed beyond `results/` and `docs/02_results.md`.
 
-* 1M context: exact-match retrieval 9/9 (8 planted facts and a multihop question), prefill of 1,047,931 tokens in 2,199 s, decode about 10.5 tok/s (`docs/02_results.md`, section 11.10).
+* 1M context: exact-match retrieval 9/9 (8 planted facts and a multihop question), prefill of 1,047,931 tokens in 2,199 s on an idle machine (a second run with other programs on the card took 2,639 s before it was stopped), decode about 10.5 tok/s (`docs/02_results.md`, section 11.10).
 * The newer transposed fused prefill attention (section 11.11) is checked at 128K and 256K (5/5 each, 256K prefill in 119 s). It has **not** been run at 1M: the 1M result above used the previous kernel.
 * Open: at 256K the decode is sometimes twice as slow in a fresh engine process (about 1 start in 6); the cause is not found (section 11.8).
 * Speculative decoding (`--spec 1`) runs but is slower than plain decoding here, so it stays off (section 11.9).
