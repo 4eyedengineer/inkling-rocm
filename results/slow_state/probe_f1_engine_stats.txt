@@ -1,0 +1,33 @@
+'vswhere.exe' is not recognized as an internal or external command,
+operable program or batch file.
+loaded layer 1/24, 0.9 GiB in VRAMloaded layer 2/24, 1.0 GiB in VRAMloaded layer 3/24, 1.0 GiB in VRAMloaded layer 4/24, 1.1 GiB in VRAMloaded layer 5/24, 1.1 GiB in VRAMloaded layer 6/24, 1.2 GiB in VRAMloaded layer 7/24, 1.2 GiB in VRAMloaded layer 8/24, 1.3 GiB in VRAMloaded layer 9/24, 1.3 GiB in VRAMloaded layer 10/24, 1.4 GiB in VRAMloaded layer 11/24, 1.4 GiB in VRAMloaded layer 12/24, 1.5 GiB in VRAMloaded layer 13/24, 1.6 GiB in VRAMloaded layer 14/24, 1.6 GiB in VRAMloaded layer 15/24, 1.7 GiB in VRAMloaded layer 16/24, 1.7 GiB in VRAMloaded layer 17/24, 1.8 GiB in VRAMloaded layer 18/24, 1.8 GiB in VRAMloaded layer 19/24, 1.9 GiB in VRAMloaded layer 20/24, 1.9 GiB in VRAMloaded layer 21/24, 2.0 GiB in VRAMloaded layer 22/24, 2.0 GiB in VRAMloaded layer 23/24, 2.1 GiB in VRAMloaded layer 24/24, 2.1 GiB in VRAM
+strata: Windows budgets 23748 of this card's 24560 MiB for this process; free VRAM is counted within that (STRATA_WDDM_BUDGET=0: off)
+offload: 14.60 GiB free after the rest, reserve 0 MiB -> 2560 NVFP4 + 371 MXFP8 expert slots (13.52 GiB, 93 % of the experts)
+load 118.9 s, 21.78 GiB in VRAM (ctx 262144)
+[audit before READY] 57 allocations of 32 MiB or more, 20.69 GiB; 0 below 400 GB/s; slowest: other (259 MiB) at 684 GB/s; KV slots (K, GB/s): 5 K 871 11 K 905 17 K 872 23 K 916 29 K 1206 35 K 883 41 K 864 47 K 909
+[audit before READY] decode unembedding product: 1.04 ms (888 GB/s over 0.92 GB)
+[guard serve] unembedding product 1.04 ms
+[serve] t=125063545 prompt=261000 new=261000 prefill_ms=156478 decode_ms=275 gen=14 decode_fetch_MB=500.9 (35.78 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0
+[serve-tok] steps=13  per step: whole 21.04 ms (graph on the GPU 19.13, min 17.68 max 20.43; rest 1.92)  sample+print 0.042 ms  shader clock mean 2945 MHz (min 2858 max 3129)
+[audit after request 0] SLOW other, 37 MiB: -862 / 0 / 0 GB/s (start / middle / end)
+[audit after request 0] SLOW other, 54 MiB: -1889 / 0 / 0 GB/s (start / middle / end)
+[audit after request 0] 57 allocations of 32 MiB or more, 20.69 GiB; 2 below 400 GB/s; slowest: other (54 MiB) at -1889 GB/s; KV slots (K, GB/s): 5 K 914 11 K 907 17 K 889 23 K 911 29 K 910 35 K 890 41 K 916 47 K 915
+[audit after request 0] decode unembedding product: 1.05 ms (881 GB/s over 0.92 GB)
+[guard serve] unembedding product 1.04 ms
+[serve] t=125064174 prompt=261055 new=42 prefill_ms=269 decode_ms=267 gen=14 decode_fetch_MB=427.0 (30.50 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0
+[serve-tok] steps=13  per step: whole 20.54 ms (graph on the GPU 18.98, min 18.01 max 20.26; rest 1.55)  sample+print 0.023 ms  shader clock mean 2970 MHz (min 2820 max 3141)
+[audit after request 1] SLOW other, 37 MiB: -1702 / 0 / 0 GB/s (start / middle / end)
+[audit after request 1] 57 allocations of 32 MiB or more, 20.69 GiB; 1 below 400 GB/s; slowest: other (37 MiB) at -1702 GB/s; KV slots (K, GB/s): 5 K 893 11 K 888 17 K 905 23 K 911 29 K 889 35 K 890 41 K 912 47 K 913
+[audit after request 1] decode unembedding product: 1.04 ms (884 GB/s over 0.92 GB)
+[guard serve] unembedding product 1.05 ms
+[serve] t=125064797 prompt=261110 new=42 prefill_ms=274 decode_ms=263 gen=14 decode_fetch_MB=271.0 (19.36 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0
+[serve-tok] steps=13  per step: whole 20.22 ms (graph on the GPU 18.71, min 18.02 max 20.04; rest 1.51)  sample+print 0.024 ms  shader clock mean 2936 MHz (min 2822 max 3220)
+[audit after request 2] SLOW other, 37 MiB: -7832 / 0 / 0 GB/s (start / middle / end)
+[audit after request 2] SLOW other, 37 MiB: -7878 / 0 / 0 GB/s (start / middle / end)
+[audit after request 2] SLOW other, 37 MiB: -643 / 0 / 0 GB/s (start / middle / end)
+[audit after request 2] SLOW other, 38 MiB: -2480 / 0 / 0 GB/s (start / middle / end)
+[audit after request 2] 57 allocations of 32 MiB or more, 20.69 GiB; 4 below 400 GB/s; slowest: other (37 MiB) at -7878 GB/s; KV slots (K, GB/s): 5 K 896 11 K 910 17 K 894 23 K 898 29 K 909 35 K 905 41 K 888 47 K 909
+[audit after request 2] decode unembedding product: 1.05 ms (875 GB/s over 0.92 GB)
+[guard serve] unembedding product 1.05 ms
+[serve] t=125065427 prompt=261165 new=42 prefill_ms=278 decode_ms=264 gen=14 decode_fetch_MB=188.9 (13.49 MB/token) prefill_streamed_MB=0.0 free_vram_MiB=0
+[serve-tok] steps=13  per step: whole 20.29 ms (graph on the GPU 18.31, min 17.76 max 18.98; rest 1.98)  sample+print 0.030 ms  shader clock mean 2958 MHz (min 2832 max 3143)

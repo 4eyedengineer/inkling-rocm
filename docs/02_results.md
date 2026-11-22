@@ -443,3 +443,26 @@ it must not be read as VRAM taken from the engine. (2) The "growth of another pr
 
 What would settle the open part: sample GPU engine utilisation during a long continuous decode (busy GPU = clock or memory, idle gaps = host side), extend the audit to buffers of 1 MiB and more with batched
 timing (windows below 256 MiB give unusable single-launch timings), and keep the guard and statistics on in the long-running server so that the next natural slow state is recorded with all of this.
+
+**Second follow-up: per-token accounting, four more clean attempts (`results/slow_state/probe_f1..f4`; no stress).** The engine now prints, with `INK2_SERVE_STATS=1`, one `[serve-tok]` line per request:
+the GPU time of each decode-graph launch (events), the host time of the rest of a decode step, the sampling time, and the shader clock (a one-thread probe kernel after the graph reads `clock64`,
+a 20-bit counter, over about 10 us against the 100 MHz wall counter). Calibration of the probe (stand-alone test, not kept in the repository): 1.2 GHz for a lone wave on an idle card, 2.5-2.9 GHz
+under full load, so it is a relative indicator of the power state, not an exact frequency. Its purpose is to tell the three open candidates apart the next time a slow state shows up:
+GPU busy and slow (clock or memory), GPU fine and the host adds time, or a buffer in the wrong place.
+
+All four attempts were fast, so there is nothing to compare yet; this is the reference for the fast state at 261K (four attempts, four requests each):
+
+| Quantity per decode step | f1-f4 (fast state) |
+|---|---|
+| Decode time per token as the engine reports it | 18.6-20.2 ms |
+| Whole step on the host (launch, copies, wait) | 20.0-21.6 ms |
+| Decode graph on the GPU (events) | 18.3-19.5 ms on average, single steps 17.7-21.6 ms |
+| Rest of the step (host side: position and embedding upload, graph launch, logits copy) | 1.5-2.1 ms |
+| Sampling and printing the token | 0.02-0.05 ms |
+| Shader clock after the graph | 2870-2970 MHz on average (single reads 2757-3220) |
+| Unembedding product | 1.03-1.07 ms in all 16 requests |
+| Prefill of 261,000 tokens | 155.8-156.5 s in all four attempts |
+
+Counting both series, 7 natural attempts since the guard existed: 1 slow (e2), 0 evictions. The slow state is therefore rare (about one in seven here) and a hunt for it costs about 6.5 minutes of GPU time per attempt.
+A by-product: the host part of a step is 1.5-2.1 ms (8-9 % of a 256K step; 1.65 ms of 12.1 ms, 14 %, at 16K). The graph itself is not the only cost; keeping the position, the embedding and the argmax on the
+device might remove part of it (not tried; this accounting does not split the 1.5-2.1 ms into its pieces).
