@@ -54,7 +54,7 @@ path). Any wrong tensor in the conversion would have produced KL > 0.1, so this 
 | 1,048,576 allocated, 4,096-token prompt, 512-token chunks | 206 tok/s | 5.5 tok/s | 2 % (0.25 GiB) |
 | 1,047,931 (full 1M retrieval run, chunk 1024) | 334 tok/s average (3,135 s) | about 7 tok/s (14 tokens in 1.95 s) | 3 % (0.47 GiB) |
 
-llama.cpp for contrast (same hardware, experts in host RAM): prefill 450 tok/s at 32K, decode about 1 tok/s.
+llama.cpp for contrast (same hardware, experts in host RAM): prefill 450 tok/s at 32K, decode about 1 tok/s (raw output: `results/llamacpp_batched_bench_cpumoe.log`; README, "How it compares").
 
 The decode figures in this table and in section 5 were measured with the previous decode attention kernel; the split-key kernel of
 section 11.3 raises decode to 62.8 tok/s at 128K and 35-55 tok/s at 256K (measured), and the fp16-output projection GEMMs of 11.6
