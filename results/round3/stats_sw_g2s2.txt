@@ -1,0 +1,4 @@
+[serve-tok] steps=59  per step: whole 14.67 ms (graph on the GPU 11.08, min 6.65 max 21.50; rest 3.59)  sample+print 0.068 ms  shader clock mean 3125 MHz (min 2631 max 3230)
+[serve-host] per step: position copy 0.017 ms, embedding row 0.000, graph launch call 1.589, wait for the GPU 12.993, logits copy 0.070
+[serve-sec] steps=59, device ms per token: total 12.31 = embed-norm 0.01 + between layers 0.25 + pre-attention gates 0.79 + qkv 2.58 + attention prep 0.38 + attention full(8 visits) 0.43 + sliding(40) 0.57 + wo 1.42 + attn tail/mlp gates 0.74 + router 0.43 + expert cache 0.42 + expert products 3.07 + moe tail 0.20 + final attnres 0.01 + unembed 1.02 + softcap 0.005
+[serve-gap] device ms per token: from the stamp before the graph launch to the graph's first kernel 0.002, from its last kernel to the stamp after it 0.003; GPU idle between one token's graph and the next 2.448

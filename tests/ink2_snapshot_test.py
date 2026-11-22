@@ -1,0 +1,99 @@
+#!/usr/bin/env python
+"""State snapshot test for the Strata Inkling engine's --serve SAVE / LOAD commands.
+
+  python -I ink2_snapshot_test.py [--ctx 16384] [--base-tokens 8000] [--gen 24] [--snap logs/snap_test.bin]
+
+Engine A: request 1 (prompt P), SAVE, request 2 (P + answer 1 + new tokens) -> reference tokens.
+Engine B (a fresh process): LOAD, the same request 2 -> tokens must be identical, and its prefill must only read the new tokens
+(the loaded history is reused).  Prints the snapshot size and the SAVE / LOAD times.  Greedy decoding (temperature=0).
+"""
+import argparse, os, re, subprocess, sys, time
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+ENV = os.path.join(ROOT, 'inkling-rocm', 'scripts', 'env_rocm.bat')
+
+
+def read_ids(path):
+    return [int(x) for x in re.findall(r'\d+', open(path).read())]
+
+
+class Engine:
+    def __init__(self, a, tag):
+        err = open(os.path.join(ROOT, 'logs', f'snap_test_{tag}.err'), 'w')
+        cmd = (f'call "{ENV}" >nul && "{a.exe}" --serve --model "{a.model}" --ctx {a.ctx} --chunk {a.chunk} --tc 1 --kv {a.kv} --vram-reserve-mib 0')
+        self.p = subprocess.Popen(cmd, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, bufsize=1)
+        line = self.p.stdout.readline()
+        while line and not line.startswith('READY'):
+            line = self.p.stdout.readline()
+        if not line:
+            sys.exit('engine failed to start')
+
+    def cmd(self, text):
+        self.p.stdin.write(text + '\n'); self.p.stdin.flush()
+        return self.p.stdout.readline().strip()
+
+    def gen(self, ids, n):
+        self.p.stdin.write(f"GEN {n} temperature=0 {','.join(map(str, ids))}\n"); self.p.stdin.flush()
+        toks, pp = [], 0
+        while True:
+            line = self.p.stdout.readline()
+            if not line:
+                raise RuntimeError('engine exited')
+            if line.startswith('T '):
+                toks.append(int(line.split()[1]))
+            elif line.startswith('DONE'):
+                f = line.split()
+                return toks, {'prompt': int(f[2]), 'prefill_ms': float(f[3]), 'decode_ms': float(f[4])}
+            elif line.startswith('ERR'):
+                raise RuntimeError(line.strip())
+
+    def quit(self):
+        self.p.stdin.write('QUIT\n'); self.p.stdin.flush()
+        try:
+            self.p.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            self.p.kill()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--ctx', type=int, default=16384)
+    ap.add_argument('--base-tokens', type=int, default=8000)
+    ap.add_argument('--gen', type=int, default=24)
+    ap.add_argument('--extra', type=int, default=41)
+    ap.add_argument('--chunk', type=int, default=2048)
+    ap.add_argument('--kv', default='i8r')
+    ap.add_argument('--ids', default=os.path.join(ROOT, 'logs', 'ids_262000.txt'))
+    ap.add_argument('--extra-ids', default=os.path.join(ROOT, 'logs', 'ids_16384.txt'))
+    ap.add_argument('--exe', default=os.environ.get('INK2_EXE') or os.path.join(ROOT, 'build-ink2', 'strata-ink2.exe'))
+    ap.add_argument('--model', default=os.path.join(ROOT, 'models', 'inkling-q8kxl-official-layout'))
+    ap.add_argument('--snap', default=os.path.join(ROOT, 'logs', 'snap_test.bin'))
+    a = ap.parse_args()
+    base = read_ids(a.ids)[:a.base_tokens]
+    extra = read_ids(a.extra_ids)[:a.extra]
+
+    A = Engine(a, 'A')
+    toks1, d1 = A.gen(base, a.gen)
+    print(f'A request 1: prompt {d1["prompt"]}, prefill {d1["prefill_ms"]:.0f} ms, {len(toks1)} tokens')
+    print('A', A.cmd(f'SAVE {a.snap}'), '  (SAVED <tokens> <bytes> <ms>)')
+    prompt2 = base + toks1 + extra
+    toks2a, d2a = A.gen(prompt2, a.gen)
+    print(f'A request 2 (same process): prefill {d2a["prefill_ms"]:.0f} ms')
+    A.quit()
+    print(f'snapshot file: {os.path.getsize(a.snap) / 1e6:.1f} MB')
+
+    B = Engine(a, 'B')
+    print('B', B.cmd(f'LOAD {a.snap}'), '  (LOADED <tokens> <bytes> <ms>)')
+    toks2b, d2b = B.gen(prompt2, a.gen)
+    print(f'B request 2 (after LOAD): prefill {d2b["prefill_ms"]:.0f} ms (a full prefill of {len(prompt2)} tokens took {d1["prefill_ms"]:.0f} ms in A)')
+    B.quit()
+    ok = toks2a == toks2b
+    print('tokens identical:', ok)
+    if not ok:
+        print(' A:', toks2a); print(' B:', toks2b)
+    os.remove(a.snap)
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == '__main__':
+    main()

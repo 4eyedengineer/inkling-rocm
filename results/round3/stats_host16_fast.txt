@@ -1,0 +1,4 @@
+[serve-tok] steps=39  per step: whole 12.18 ms (graph on the GPU 10.68, min 10.15 max 11.83; rest 1.50)  sample+print 0.021 ms  shader clock mean 3085 MHz (min 2991 max 3144)
+[serve-host] per step: position copy 0.007 ms, embedding row 0.000, graph launch call 0.475, wait for the GPU 11.670, logits copy 0.024
+[serve-tok] steps=39  per step: whole 12.20 ms (graph on the GPU 10.54, min 10.16 max 11.09; rest 1.66)  sample+print 0.022 ms  shader clock mean 3084 MHz (min 3050 max 3144)
+[serve-host] per step: position copy 0.007 ms, embedding row 0.000, graph launch call 0.518, wait for the GPU 11.644, logits copy 0.027

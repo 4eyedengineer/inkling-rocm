@@ -28,7 +28,7 @@ def main():
     ap.add_argument('--sleep', type=float, default=0.0, help='seconds between requests')
     ap.add_argument('--ids', default=os.path.join(ROOT, 'logs', 'ids_262000.txt'))
     ap.add_argument('--extra-ids', default=os.path.join(ROOT, 'logs', 'ids_16384.txt'))
-    ap.add_argument('--exe', default=os.path.join(ROOT, 'build-ink2', 'strata-ink2.exe'))
+    ap.add_argument('--exe', default=os.environ.get('INK2_EXE') or os.path.join(ROOT, 'build-ink2', 'strata-ink2.exe'))
     ap.add_argument('--model', default=os.path.join(ROOT, 'models', 'inkling-q8kxl-official-layout'))
     ap.add_argument('--kv', default='i8r')
     ap.add_argument('--chunk', type=int, default=2048)

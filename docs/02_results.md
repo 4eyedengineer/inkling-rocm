@@ -488,3 +488,81 @@ power drawn, so the core boosts), but that is a reading of one number, not a mea
 not show the slowdown, so whatever is slow is something the audit does not exercise (short, scattered reads; a buffer under 32 MiB; the memory clock during the graph's many short kernels; page size of the allocations).
 Not measured: which kernels of the graph are slower, and whether the slowdown depends on the context length. A context-length check inside a slow process (`--tail-short`, added to the probe and to
 `catch_eviction.sh` but not yet run) and per-section device timestamps inside the decode graph are the two ways to find out.
+
+### 11.9 Second round of speed work (2026-11-22): measured, kept and dropped (short contexts only; raw outputs in `results/round3/`)
+
+Every number below is from a run on the RX 7900 XTX at 8K to 32K context. No 128K or longer run was made in this round.
+
+**Decode: where a step goes (`INK2_DEC_SECTIONS=1`, one-thread stamp kernels inside the decode graph, 8K prompt, device ms per token).** The stamps cost about 3.5 us each
+(about 0.17 ms per section over 48 layer applications, 1.9 ms in all), so the sections are slightly too long and the total is not a speed figure.
+
+| Section | ms per token | Bytes it must read | Speed it reached (calculated) |
+|---|---|---|---|
+| q/k/v projection | 2.5-2.8 | 40 MB per application | about 700 GB/s |
+| expert products (NVFP4 + MXFP8) | 3.0 | 36 MB per application | about 600 GB/s |
+| wo | 1.3 | 14 MB per application | about 590 GB/s |
+| unembedding | 1.03 | 0.92 GB | 890 GB/s (the card's streaming limit is about 925) |
+| gates, router, expert cache, tails, copies (about 12 small kernels per application) | about 3.2 (about 2 without the stamps) | little | launch-bound |
+| attention at 8K | 1.0 (0.42 on the 8 global applications, 0.57 on the 40 sliding ones) | | |
+
+Between two decode graphs the GPU idles 0.9-1.0 ms (8% of a 12.2 ms step); the graph launch call takes 0.5-0.75 ms on the host (about 1,300 graph nodes).
+
+| Change | Result |
+|---|---|
+| Host side of a step: pinned staging for the embedding row, position and logits, event poll instead of a blocking copy (`INK2_DECODE_SYNC=1` is the old path) | step 12.36 -> 12.19 ms (-1.4%); logits identical to the old path for 100 decode steps; kept |
+| Weight loads issued before the block stages x, U = 1, 2, 3, 4, 6 chunks in flight, in the bf16, NVFP4 and MXFP8 GEMVs (bit-identical results) | device total 12.27-12.58 ms against 12.30 for the old kernels; no gain, reverted |
+| `INK2_GEMV_MINB`, `INK2_RPW`, `INK2_SEL_RPW` sweeps | the defaults are the best of the sweep; unchanged |
+| `hipGraphUpload` after instantiating the decode graph | launch call 0.51 -> 0.59 ms; dropped |
+
+What would still help the decode is fewer, fused small kernels (about 1 ms, never tried) and a lower graph launch cost with it; the weight kernels are at 600-700 GB/s, and the load issue order is not what limits them.
+
+**Prefill (32K prompt, 2048-token chunks).**
+
+| Change | Result |
+|---|---|
+| Fused attention: next tile's int8 codes fetched into registers during the arithmetic | the kernel needs 256 VGPRs and spills 87: 2233 -> 2885 ms, reverted |
+| Fused attention: 1, 2, 3 query tiles of 16 per block | 3674 ms, 2144 ms, and 3 does not fit the 64 KB of LDS (65.8 KB); 2 stays |
+| Gate "down" product (64 outputs, K = 4608, one SGEMM at 1.7 TFLOP/s) as 18 strided-batched split-K SGEMMs plus a fixed-order sum (`INK2_GATE_SPLITK`, default 18) | that step 1115 -> 344 ms of the profile; clean A/B of the whole prefill: 11,038 and 11,141 ms -> 10,591 and 10,612 ms, i.e. +4.5% (2,955 -> 3,090 tok/s). KL against the CPU reference over 4 chunks of 512: 0.00227 (one SGEMM) and 0.00230 (split), the same noise floor as section 11.7. Kept. |
+| Prefill chunk size 1024, 2048, 4096, 8192 | 2,814, 3,024, 2,921 tok/s; 8192 printed no result (not investigated); 2048 stays |
+
+Correction: the message of commit `ef54480` in strata-ink2 says "+9.7%". That number compared a profiled run (every probe synchronises) with an unprofiled one; the clean figure is the +4.5% above.
+
+Prefill profile at 32K after the change (INK2_PROF=1, shares not totals): expert GEMM gate/up 23.5%, expert GEMM down 12.3%, attention kernel 18.3%, q/k/v GEMMs 12.7%, wo and gate multiply 6.6%,
+message gates 9.2% (rms2 2.0, down 2.9, fg 1.8, mix 2.6), router + plan 2.9%, SwiGLU 2.1%, combine 2.0%, expert-input gather 1.0%. The expert GEMMs do about 47 TFLOP/s of useful work
+(about 60 with the 25% padding of 64-row tiles at 128 rows per expert). Not done: fusing SwiGLU into the first expert GEMM, smaller remainder tiles, a faster attention kernel for the far tiles.
+
+**State snapshots (`SAVE <path>` / `LOAD <path>` in `--serve`, `tests/ink2_snapshot_test.py`).** Saves the KV rows of the global slots, the rings of the sliding slots, the conv histories, the token list and the last logits.
+Test at 8,000 tokens: 416 MB written in 172 ms (2.4 GB/s), read in 123 ms (3.4 GB/s); a fresh engine process after `LOAD` produced the same 24 greedy tokens as the engine that had made the snapshot, and its request
+prefilled only the 42 new tokens (599 ms including the first-call set-up of that process; the full prefill of the 8,065 tokens took 2,711 ms). A snapshot of a 1M-token state is about 18 GB; at these rates that is 7 s to write and 5 s to read
+(calculated, not measured at that size; it needs 18 GB of disk). A snapshot made with another KV format or chunk size is refused and the engine then prefills from scratch. Not supported with `--spec`.
+
+**The 1M memory regime, without a long run.** (a) Expert cache policy on real text: routing of 3,500 diverse tokens (repository docs, `--record-routing` through the decode path) replayed against caches, MB fetched per decoded token
+(nothing cached would be 1,840 MB: NVFP4 1,577 + MXFP8 263):
+
+| Cache size (share of all experts) | LRU (the engine's) | LFU | Belady (offline optimum) |
+|---|---|---|---|
+| 2% | 1,839 | 1,557 | 1,173 |
+| 5% | 1,334 | 1,301 | 707 |
+| 10% | 740 | 1,027 | 429 |
+| 20% | 448 | 685 | 227 |
+| 28% | 318 | 508 | 148 |
+| 50% | 122 | 210 | 47 |
+
+At the sizes a 1M context leaves (a few percent) no policy gets below 64% of the uncached traffic, even with knowledge of the future, and LFU loses to LRU from 10% up. The cache policy is not changed.
+(b) Streaming speed with `--vram-reserve-mib` (the engine refuses pools under 64 slots each, so 13-18% of the experts is the smallest I could emulate): at 32K with 18% cached, 11.1 MB/token streamed in the prefill and 547 MB/token in the decode;
+prefill 2,067 tok/s against 3,090 with 98% cached, decode 31 against 76 tok/s. The prefill moved 396 GB in 15.9 s, 25 GB/s, which is the PCIe rate: the streaming is not badly hidden, it is at the line rate,
+and the host's wait for the table copies (14.8 s of that run) is the host waiting for the GPU. So at 1M the decode is bound by about 1.84 GB of expert bytes per token over PCIe (calculated from the replay: about 63 ms at 29 GB/s) plus about 19 ms of attention over the 17.7 GB KV.
+
+**Speculative decoding.** Downloaded `mtp.safetensors` (635,801,416 bytes, sha256 7c3b6513...a10a1d2, matches the Hugging Face listing) from thinkingmachines/Inkling-2-Mini into the model directory; `--spec 1` runs on HIP.
+
+| Prompt | Plain decode | `--spec 1` | Drafts accepted per verify |
+|---|---|---|---|
+| 3,500 tokens of real text, 96 generated | 84.5 tok/s | 70.5 tok/s (29 verifies, 27 plain tokens) | 1.34 |
+| 16,384 tokens of repeated text, 160 generated | 81.3 tok/s | 73.6 tok/s (13 verifies, 132 plain tokens) | 1.08 |
+
+A verify costs about 36 ms (3x a plain step), so it needs more than 3 tokens per verify to win; the drafter delivers 2.1-2.3. The adaptive switch to plain limits the loss, but there is no gain. The greedy output also differs from plain decoding
+after some dozens of tokens (the verify block uses the batched arithmetic: near-ties flip), so it is not an exact replacement. At 1M a verify of 8 tokens would read about 6 times the experts of one token over PCIe
+(64 draws from 128 experts per layer, calculated), which makes it worse there. The drafter here runs in fp32 with bf16 weights, while its reference rounds to bf16 after each op; whether that closes the acceptance gap is not known.
+Decision: `--spec` stays off.
+
+**Unembedding guard coverage.** Not extended. The unembedding matrix is the only large buffer that no prefill touches; the KV slots, expert pools and dense weights are read in every chunk, and the audit found them healthy in both slow runs.

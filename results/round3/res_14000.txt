@@ -1,0 +1,10 @@
+'vswhere.exe' is not recognized as an internal or external command,
+operable program or batch file.
+loaded layer 1/24, 0.9 GiB in VRAMloaded layer 2/24, 1.0 GiB in VRAMloaded layer 3/24, 1.0 GiB in VRAMloaded layer 4/24, 1.1 GiB in VRAMloaded layer 5/24, 1.1 GiB in VRAMloaded layer 6/24, 1.2 GiB in VRAMloaded layer 7/24, 1.2 GiB in VRAMloaded layer 8/24, 1.3 GiB in VRAMloaded layer 9/24, 1.3 GiB in VRAMloaded layer 10/24, 1.4 GiB in VRAMloaded layer 11/24, 1.4 GiB in VRAMloaded layer 12/24, 1.5 GiB in VRAMloaded layer 13/24, 1.6 GiB in VRAMloaded layer 14/24, 1.6 GiB in VRAMloaded layer 15/24, 1.7 GiB in VRAMloaded layer 16/24, 1.7 GiB in VRAMloaded layer 17/24, 1.8 GiB in VRAMloaded layer 18/24, 1.8 GiB in VRAMloaded layer 19/24, 1.9 GiB in VRAMloaded layer 20/24, 1.9 GiB in VRAMloaded layer 21/24, 2.0 GiB in VRAMloaded layer 22/24, 2.0 GiB in VRAMloaded layer 23/24, 2.1 GiB in VRAMloaded layer 24/24, 2.1 GiB in VRAM
+strata: Windows budgets 23748 of this card's 24560 MiB for this process; free VRAM is counted within that (STRATA_WDDM_BUDGET=0: off)
+offload: 18.16 GiB free after the rest, reserve 14000 MiB -> 789 NVFP4 + 107 MXFP8 expert slots (4.11 GiB, 28 % of the experts)
+load 22.4 s, 8.76 GiB in VRAM (ctx 33000)
+gen: 146075 11 198531 11 149918 198454 52 8 198 12 149929 4741 220 18 13 68084 149918 151197 198 12 149929 145040 164881 196976
+expert fetch: prompt 9.1 MB/token, decode 392.1 MB/token; VRAM used 9.96 GiB of 23.98
+
+prompt 32768 tokens 15269 ms (2146.0 tok/s), decode 24 tokens 641 ms (37.4 tok/s)

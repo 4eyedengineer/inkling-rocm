@@ -1,0 +1,16 @@
+== chunk 0 (prompt 512 tokens 2254 ms, 227.1 tok/s)
+mean KL(ref || engine)  : 0.001689   median 0.000490   99% 0.01212   max 0.01729
+top-1 agreement         : 98.04 %
+cross-entropy ref/engine: 2.00754 / 2.00792   (PPL 7.4450 / 7.4478)
+== chunk 1 (prompt 512 tokens 2669 ms, 191.9 tok/s)
+mean KL(ref || engine)  : 0.001820   median 0.000483   99% 0.01315   max 0.01647
+top-1 agreement         : 97.65 %
+cross-entropy ref/engine: 1.74208 / 1.74493   (PPL 5.7092 / 5.7255)
+== chunk 2 (prompt 512 tokens 1748 ms, 292.9 tok/s)
+mean KL(ref || engine)  : 0.002598   median 0.000972   99% 0.02287   max 0.08611
+top-1 agreement         : 99.22 %
+cross-entropy ref/engine: 1.35791 / 1.35035   (PPL 3.8880 / 3.8588)
+== chunk 3 (prompt 512 tokens 2096 ms, 244.3 tok/s)
+mean KL(ref || engine)  : 0.003084   median 0.001339   99% 0.02314   max 0.03435
+top-1 agreement         : 97.65 %
+cross-entropy ref/engine: 2.33351 / 2.32845   (PPL 10.3141 / 10.2620)

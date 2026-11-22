@@ -46,7 +46,8 @@ pinned in host memory (Windows caps pinned memory at about half of the RAM).
 kernels/relpos_fa.cuh      fused relative-bias flash attention, Q8 K/V, WMMA gfx11 (45 TFLOP/s, standalone-verified)
 tools/                     gguf_to_official, gguf_tokenizer, compare_logits, check_layout, check_tokenizer, ...
 tests/                     relpos_fa_test (kernel vs double CPU ref), ink2_longctx (retrieval), diff_evalcb (backend diff),
-                           card_bench (memory bandwidth, WMMA rate, hipBLAS GEMM variants, launch cost)
+                           card_bench (memory bandwidth, WMMA rate, hipBLAS GEMM variants, launch cost),
+                           ink2_serve_probe (chained serve requests with the engine's decode accounting), ink2_snapshot_test (SAVE / LOAD)
 scripts/                   toolchain, build, memory planner, staged runs
 server/ink2_server.py      OpenAI-compatible endpoint
 docs/                      01 audit and route, 02 results and limits
