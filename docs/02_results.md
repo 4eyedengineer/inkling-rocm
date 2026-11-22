@@ -630,7 +630,7 @@ the machine was in use (the user stopped the test because it holds the RAM for t
 prefill of 261,755 tokens **119.4 s** (section 4: 272 s at the start of the speed work, 158 s with the previous fused kernel); the 14-token answers took 253-275 ms (18-20 ms per token, the fast state of section 11.8). With sections 11.10 and 11.11 the transposed kernel is now checked at 128K and 256K and the
 1M run of 11.10 used the previous kernel; the server's default 1M engine file is unchanged.
 
-### 11.12 Merge with the current upstream `feat/inkling2` (2026-11-23; local branch `port-upstream-feat-inkling2`, not pushed)
+### 11.12 Merge with the current upstream `feat/inkling2` (2026-11-23; branch `port-upstream-feat-inkling2` of the Strata fork, https://github.com/Canahmetozguven/Strata)
 
 The engine branch was based on a 354-commit-old upstream snapshot. Merging the current `feat/inkling2` gave one conflicted file, `ink2_engine.cu` (23 hunks), resolved by hand: upstream's gfx11 WMMA header replaces our `ink2_wmma_gfx11.h`;
 upstream's `--kv-grow` (growable K/V mapped as the context grows, with the expert pools giving memory back), its CPU expert ring, conversation cache and picture input come in; ours carried over: the transposed fused attention and the other kernels of 11.3-11.11, the physical-fit
