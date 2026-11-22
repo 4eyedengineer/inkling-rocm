@@ -1,0 +1,34 @@
+'vswhere.exe' is not recognized as an internal or external command,
+operable program or batch file.
+loaded layer 1/24, 0.9 GiB in VRAMloaded layer 2/24, 1.0 GiB in VRAMloaded layer 3/24, 1.0 GiB in VRAMloaded layer 4/24, 1.1 GiB in VRAMloaded layer 5/24, 1.1 GiB in VRAMloaded layer 6/24, 1.2 GiB in VRAMloaded layer 7/24, 1.2 GiB in VRAMloaded layer 8/24, 1.3 GiB in VRAMloaded layer 9/24, 1.3 GiB in VRAMloaded layer 10/24, 1.4 GiB in VRAMloaded layer 11/24, 1.4 GiB in VRAMloaded layer 12/24, 1.5 GiB in VRAMloaded layer 13/24, 1.6 GiB in VRAMloaded layer 14/24, 1.6 GiB in VRAMloaded layer 15/24, 1.7 GiB in VRAMloaded layer 16/24, 1.7 GiB in VRAMloaded layer 17/24, 1.8 GiB in VRAMloaded layer 18/24, 1.8 GiB in VRAMloaded layer 19/24, 1.9 GiB in VRAMloaded layer 20/24, 1.9 GiB in VRAMloaded layer 21/24, 2.0 GiB in VRAMloaded layer 22/24, 2.0 GiB in VRAMloaded layer 23/24, 2.1 GiB in VRAMloaded layer 24/24, 2.1 GiB in VRAM
+strata: Windows budgets 23748 of this card's 24560 MiB for this process; free VRAM is counted within that (STRATA_WDDM_BUDGET=0: off)
+offload: 18.16 GiB free after the rest, reserve 0 MiB -> 2560 NVFP4 + 465 MXFP8 expert slots (14.23 GiB, 98 % of the experts)
+load 16.4 s, 18.89 GiB in VRAM (ctx 33000)
+[prof] prefill layer sections (total 11170 ms):
+[prof]   message gates before attention                                  0 ms    0.0 %
+[prof]   attention: remainder (should be ~0)                             0 ms    0.0 %
+[prof]   message gate before MoE                                        58 ms    0.5 %
+[prof]   MoE (router + experts + streaming)                              0 ms    0.0 %
+[prof]   conv + residual after MoE                                     139 ms    1.2 %
+[prof]   other                                                         180 ms    1.6 %
+[prof]   attention: q/k/v projection GEMMs                            1436 ms   12.9 %
+[prof]   attention: clip, WHT, short convs, KV store, rel logits       309 ms    2.8 %
+[prof]   attention: the attention kernel                              1720 ms   15.4 %
+[prof]   attention: WHT, gate multiply, output projection              764 ms    6.8 %
+[prof]   stack copy + attnres before attention                         156 ms    1.4 %
+[prof]   attention: conv + residual + stack copies                     137 ms    1.2 %
+[prof]   attnres before MoE (no message gate)                           57 ms    0.5 %
+[prof]   gate: rms2                                                    214 ms    1.9 %
+[prof]   gate: down GEMM                                               306 ms    2.7 %
+[prof]   gate: fg GEMM                                                 181 ms    1.6 %
+[prof]   gate: mix + rms                                               288 ms    2.6 %
+[prof]   moe: router + plan                                            316 ms    2.8 %
+[prof]   moe: gather to fp16                                           111 ms    1.0 %
+[prof]   moe: expert GEMM gate/up                                     2812 ms   25.2 %
+[prof]   moe: swiglu                                                   245 ms    2.2 %
+[prof]   moe: expert GEMM down                                        1512 ms   13.5 %
+[prof]   moe: combine                                                  229 ms    2.1 %
+gen:
+expert fetch: prompt 0.2 MB/token, decode 0.0 MB/token; VRAM used 21.26 GiB of 23.98
+
+prompt 32768 tokens 11181 ms (2930.7 tok/s), decode 0 tokens 0 ms (0.0 tok/s)

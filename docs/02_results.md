@@ -584,3 +584,39 @@ Decision: `--spec` stays off.
 Part of the decode and prefill gain at 1M comes from the larger expert cache (9 % against 3 %), so it is not all kernel speed; the cause of the larger pool was not investigated (a hypothesis: the fused prefill attention no longer builds the
 `[T][NQ][EXTENT]` bias tensor). The prefill rate falls with the position as the attention grows: 901 tok/s average at 196K, 665 at 524K, 556 at 786K, 476 at 1.05M. The synthetic retrieval says nothing about general recall
 quality at 1M (section 4). The server's default engine file `build-ink2/strata-ink2-fm16.exe` is now this build; the previous one is kept as `strata-ink2-fm16.old_build.exe`.
+
+### 11.11 Transposed fused prefill attention (`relpos_fa_i8t`, 2026-11-22)
+
+At long contexts the prefill is the attention kernel, so that is where the last big lever was. The new kernel (`ink2_relpos_fa.h`, default; `INK2_FA_T=0` restores `relpos_fa_i8`) computes S^T = K Q^T and O^T = V^T P^T instead of S = Q K^T and O = P V.
+A WMMA result tile then holds one query per lane (the 8 registers are 8 keys), so the softmax state is one scalar per lane instead of 8 rows, the row maximum needs one cross-row exchange instead of four shuffle steps, the bias row of the query
+sits in 16 registers, and P goes from the result layout into the B operand of the next product through a register exchange with lane (lane ^ 16) instead of an LDS round trip with a block barrier (V^T is stored with the matching key order inside every 16-key slab).
+Same operands and fp16 roundings per score; only the order of the sums differs. LDS per block 18.9 KB instead of 56 KB.
+
+| Kernel | VGPRs | Spilled | 32K prefill, attention kernel (profiled) |
+|---|---|---|---|
+| `relpos_fa_i8`, 64-key tiles, 2 query tiles (the previous default) | 256 | 18 | 2,131 ms |
+| transposed, 64-key tiles, 2 query tiles | 248 | 0 | 1,753 ms |
+| transposed, 32-key tiles, 2 / 3 / 4 / 5 / 6 / 8 query tiles | 219-241 | 0 | 1,622 / 1,584 / **1,389** / 1,816 / 1,692 / 1,548 ms |
+| transposed, 32-key tiles, 4 query tiles, plus a register prefetch of the next tile's int8 codes | 229 | 0 | 1,415 ms (no gain, dropped; with 64-key tiles it spills again) |
+
+Default: 32-key tiles, 4 query tiles of 16 per block (`INK2_FA_TK`, `INK2_FA_NQT`; 5 and 6 do not divide the 2,048-token chunk evenly).
+
+| Measured | Before | After |
+|---|---|---|
+| attention kernel, 64K prefill (profiled) | 6,693 ms (about 36 TFLOP/s) | 4,610 ms (about 53 TFLOP/s, calculated 243 TFLOP / 4.61 s) |
+| whole 64K prefill, clean A/B, two runs each | 24,857 and 23,918 ms (2,688 tok/s) | 21,865 and 21,777 ms (3,003 tok/s): -10.7% |
+| 128K prefill (retrieval run) | 58 s in section 11.7 (before the gate change of 11.9 as well) | 50 s |
+
+Checks: against `kb_attn_tc` (`INK2_RELFA_CMP=1`, 8K prompt, 2,048-token chunks, and a 9,001-token prompt whose last chunk has 809 rows): mean relative difference 5.9e-7 (global layers) and 2.7e-6 (sliding), largest difference 4.8e-4 and 6.7e-4 (previous kernel: 5.3e-6, 6.9e-6, 7.1e-4),
+no non-finite value. KL against the CPU reference over 4 chunks of 512: 0.00180, 0.00163, 0.00283, 0.00346 (mean 0.00243; the previous kernel 0.00230, section 11.9): the same noise floor. Retrieval at 128K with chunk 2048: 5/5.
+
+**Chunk size with a 1M-sized expert pool (64K prompt, `--vram-reserve-mib 16800`, short run).**
+
+| Chunk | Expert pool | Prefill | Expert bytes streamed per token |
+|---|---|---|---|
+| 1024 | 271 + 64 slots (11% of the experts) | 63.9 s (1,026 tok/s) | 25.2 MB |
+| 2048 | 92 + 64 slots (6%) | 36.4 s (1,801 tok/s) | 13.6 MB |
+| 4096 | does not fit | | |
+
+Streaming per token halves with the chunk size, so a small-pool prefill is PCIe-bound while the attention is still cheap: this is the early part of the 1M run of section 11.10 (about 900 tok/s, one 1,024-token chunk per 1.1 s, the PCIe rate), and the later part is attention-bound.
+The 1M configuration keeps chunk 1024 because a larger chunk takes VRAM from the expert pool, which the decode needs (not tested at 1M; a chunk of 2,048 would shorten the early, PCIe-bound third of the prefill and shrink the pool by an amount I did not measure there).
