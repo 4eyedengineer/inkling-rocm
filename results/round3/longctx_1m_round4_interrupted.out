@@ -1,0 +1,21 @@
+building a 1,048,576-token haystack ...
+  calibration 0: 1,029,091 tokens for 7,871 paragraphs (130.69/paragraph)
+  calibration 1: 1,050,945 tokens for 8,042 paragraphs (130.63/paragraph)
+haystack: 1,047,904 tokens (92s); facts at token positions [924, 32311, 129006, 260213, 525291, 788458, 922657, 1047828]
+engine: READY 1048576 stop
+  prefill 65,536/1,047,931 tokens  968 tok/s (running avg)  68s
+  prefill 131,072/1,047,931 tokens  929 tok/s (running avg)  141s
+  prefill 196,608/1,047,931 tokens  888 tok/s (running avg)  221s
+  prefill 262,144/1,047,931 tokens  850 tok/s (running avg)  309s
+  prefill 327,680/1,047,931 tokens  811 tok/s (running avg)  404s
+  prefill 393,216/1,047,931 tokens  647 tok/s (running avg)  608s
+  prefill 458,752/1,047,931 tokens  541 tok/s (running avg)  847s
+  prefill 524,288/1,047,931 tokens  483 tok/s (running avg)  1085s
+  prefill 589,824/1,047,931 tokens  438 tok/s (running avg)  1348s
+  prefill 655,360/1,047,931 tokens  398 tok/s (running avg)  1647s
+  prefill 720,896/1,047,931 tokens  397 tok/s (running avg)  1814s
+  prefill 786,432/1,047,931 tokens  401 tok/s (running avg)  1961s
+  prefill 851,968/1,047,931 tokens  403 tok/s (running avg)  2113s
+  prefill 917,504/1,047,931 tokens  404 tok/s (running avg)  2271s
+  prefill 983,040/1,047,931 tokens  403 tok/s (running avg)  2437s
+  prefill 1,047,931/1,047,931 tokens  397 tok/s (running avg)  2639s

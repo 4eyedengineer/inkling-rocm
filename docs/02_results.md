@@ -620,3 +620,7 @@ no non-finite value. KL against the CPU reference over 4 chunks of 512: 0.00180,
 
 Streaming per token halves with the chunk size, so a small-pool prefill is PCIe-bound while the attention is still cheap: this is the early part of the 1M run of section 11.10 (about 900 tok/s, one 1,024-token chunk per 1.1 s, the PCIe rate), and the later part is attention-bound.
 The 1M configuration keeps chunk 1024 because a larger chunk takes VRAM from the expert pool, which the decode needs (not tested at 1M; a chunk of 2,048 would shorten the early, PCIe-bound third of the prefill and shrink the pool by an amount I did not measure there).
+
+**1M with the transposed attention: interrupted, not validated (2026-11-22).** A second full 1M run (`results/round3/longctx_1m_round4_interrupted.out`, `engine_1m_round4_interrupted.log`) was cut off when the session ended, after the prefill (2,639 s, 397 tok/s average, no retrieval answers). It is not a result:
+the machine was in use (the user stopped the test because it holds the RAM for too long), only 1.14 GiB were free after the weights (5 % of the experts cached, against 9 % in section 11.10), the prefill was slower than the run of 11.10 (483 tok/s average at 524K against 665), and at its end Windows had moved the unembedding matrix out of the full card
+(guard line: the product took 32.4 ms; the outcome of the repair was not recorded). So the transposed kernel is checked to 128K only; the server's default 1M engine file stays the build validated in 11.10.
