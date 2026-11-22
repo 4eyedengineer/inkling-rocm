@@ -98,7 +98,7 @@ therefore at the edge of this machine: close GPU-heavy applications and large RA
 ## 7. The attention kernel (`kernels/relpos_fa.cuh`)
 
 The Inkling global-layer attention adds a learned relative-position bias and a per-query sink. A dense
-`n_head x n_kv x n_tokens` bias (the llama.cpp formulation) is 51 GB per layer at 1M context, so a 1M prefill is impossible
+`n_head x n_kv x n_tokens` bias (the llama.cpp formulation) is 51 GB per layer at 1M context with a 512-token micro-batch (smaller micro-batches shrink it, at a cost in speed), so a 1M prefill with it was not attempted and does not look practical
 with it. The kernel computes the bias and causal mask in-kernel, dequantises Q8 K/V straight into LDS and uses gfx11 WMMA.
 It passes 9 correctness cases against a double-precision CPU reference (relative RMS 1.7e-4), replays real model inputs
 bit-identically, and sustains 43-46 TFLOP/s (a 2.1x optimisation of the dequantisation found by ablation). The Strata
@@ -548,7 +548,7 @@ prefilled only the 42 new tokens (599 ms including the first-call set-up of that
 | 28% | 318 | 508 | 148 |
 | 50% | 122 | 210 | 47 |
 
-At the sizes a 1M context leaves (a few percent) no policy gets below 64% of the uncached traffic, even with knowledge of the future, and LFU loses to LRU from 10% up. The cache policy is not changed.
+At 2 % no policy gets below 64 % of the uncached traffic, even with knowledge of the future; at 5 % LRU needs 73 % and the offline optimum 38 %, at 10 % 40 % and 23 %. The 1M runs had 5-9 % of the experts cached. LFU is worse than LRU from 10 % up and I did not find an online policy between LRU and the optimum, so the cache policy is not changed.
 (b) Streaming speed with `--vram-reserve-mib` (the engine refuses pools under 64 slots each, so 13-18% of the experts is the smallest I could emulate): at 32K with 18% cached, 11.1 MB/token streamed in the prefill and 547 MB/token in the decode;
 prefill 2,067 tok/s against 3,090 with 98% cached, decode 31 against 76 tok/s. The prefill moved 396 GB in 15.9 s, 25 GB/s, which is the PCIe rate: the streaming is not badly hidden, it is at the line rate,
 and the host's wait for the table copies (14.8 s of that run) is the host waiting for the GPU. So at 1M the decode is bound by about 1.84 GB of expert bytes per token over PCIe (calculated from the replay: about 63 ms at 29 GB/s) plus about 19 ms of attention over the 17.7 GB KV.

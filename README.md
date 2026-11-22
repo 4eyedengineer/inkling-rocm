@@ -24,15 +24,15 @@ Everything below was measured on one machine (RX 7900 XTX 24 GB, 32 GB RAM, Wind
 |---|---|---|---|
 | Prefill, 32K prompt | 452 tok/s | 1,677 tok/s | ~3,090 tok/s |
 | Prefill, 256K prompt | not measured | 272 s | **119 s** |
-| Prefill, 1M prompt | does not fit (see below) | 52 min | **37 min** |
+| Prefill, 1M prompt | not tried (see below) | 52 min | **37 min** |
 | Decode, 16K context | ~1 tok/s (1.04-1.08 at 8K-32K) | 73 tok/s | **81 tok/s** |
 | Decode, 256K context | not measured | 18 tok/s | **~52 tok/s** (fast state) |
-| Decode, 1M context | does not fit | ~7 tok/s | **~10.5 tok/s** |
+| Decode, 1M context | not tried | ~7 tok/s | **~10.5 tok/s** |
 | Mean KL against the CPU reference (4 x 512 tokens) | 0.0030 - 0.0033 | 0.0023 - 0.0030 | ~0.0023 |
 
 * **llama.cpp column:** `llama-batched-bench` from this project's HIP build, flash attention on, experts kept on the CPU (the 18 GB of experts do not fit next to the rest in 24 GB), 6 CPU threads.
   Raw output: `results/llamacpp_batched_bench_cpumoe.log`. This is one configuration, not a tuned optimum of llama.cpp's own expert cache. KL: `docs/02_results.md`, section 3.
-* **1M with llama.cpp:** it builds the relative attention bias as a dense `n_head x n_kv x n_tokens` tensor (about 51 GB per layer at 1M), so a 1M prefill is impossible there (`docs/01_audit_and_route.md`, sections 2 and 3).
+* **1M with llama.cpp:** not tried. It builds the relative attention bias as a dense `n_head x n_kv x n_tokens` tensor: about 51 GB per layer at 1M with a 512-token micro-batch (smaller micro-batches shrink it, at a cost in speed), which is why I did not expect it to work there (`docs/01_audit_and_route.md`, sections 2 and 3).
 * **"First HIP port":** this engine as it ran right after the HIP port, before the optimisation work of `docs/02_results.md` section 11 (section 4 has those numbers). Upstream Strata itself was **not** measured on this machine.
 * **"Now":** 32K prefill is the figure before the newest attention kernel; 256K prefill and decode are from the 256K retrieval run with it; the 1M row used the previous attention kernel (the newest one is checked up to 256K, not at 1M). Decode at 256K is sometimes about twice as slow in a fresh process (section 11.8).
 
