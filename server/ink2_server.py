@@ -2,7 +2,7 @@
 """OpenAI-compatible local endpoint for Inkling-2-Mini on the Strata-native engine (strata-ink2 --serve).
 
   python -I ink2_server.py [--port 8080] [--ctx 1048576] [--chunk 512] [--kv i8r] [--exe build-ink2/strata-ink2-fm16.exe]
-         [--model models/inkling-q8kxl-official-layout] [--host-slots 0]
+         [--model models/inkling-q8kxl-official-layout] [--host-slots 0] [--graph 0]
 
   GET  /health, /v1/models
   POST /v1/chat/completions   messages, max_tokens, temperature, top_p, top_k, min_p, seed, stop, stream, reasoning_effort, tools
@@ -26,7 +26,7 @@ class Engine:
     def __init__(self, a):
         extra = f'--kv-host-slots {a.host_slots}' if a.host_slots else ''
         cmd = (f'call "{ENV}" >nul && "{a.exe}" --serve --model "{a.model}" --ctx {a.ctx} --chunk {a.chunk} --tc 1 '
-               f'--kv {a.kv} --vram-reserve-mib {a.reserve} {extra}')
+               f'--kv {a.kv} --vram-reserve-mib {a.reserve} --graph {a.graph} {extra}')
         self.log = open(os.path.join(ROOT, 'logs', 'ink2_server_engine.log'), 'w')
         self.p = subprocess.Popen(cmd, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, text=True, bufsize=1)
         line = self.p.stdout.readline()
@@ -208,6 +208,9 @@ def main():
     ap.add_argument('--kv', default='i8r')
     ap.add_argument('--reserve', type=int, default=0)
     ap.add_argument('--host-slots', type=int, default=0)
+    # 0: no decode graph.  With the graph and the expert offload together, about 1 run in 10 gave wrong logits from the
+    # first token (results/pr_validation/token_path_hunt.txt); without the graph 0 of 40, at no measurable cost at 640 tokens
+    ap.add_argument('--graph', type=int, default=0, choices=(0, 1))
     ap.add_argument('--exe', default=os.path.join(ROOT, 'build-ink2', 'strata-ink2-fm16.exe'))
     ap.add_argument('--model', default=os.path.join(ROOT, 'models', 'inkling-q8kxl-official-layout'))
     a = ap.parse_args()
