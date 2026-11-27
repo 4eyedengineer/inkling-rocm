@@ -1,0 +1,46 @@
+Token-path repeats and the embedding-upload probe (scripts/tokpath_repeat.sh), 2026-11-27, RX 7900 XTX, Windows 11.
+pr_base = the Windows build fix alone; pr_probe = + INK2_PROBE_EMBED (fills the embedding's host vector with NaN right after
+the async copy, test only); pr_fixprobe = + the synchronous-upload fix + the same probe. The 'N ms' fields are a parsing
+slip of the script (always 0). Last block: tests/ink2_snapshot_test.py on the disk-session protocol revision.
+
+21:27:20 [repeat off] available 24967 MiB; pr_base x10, flags: --vram-reserve-mib 1500
+21:27:40 off run 1: 0 ms, identical
+21:28:00 off run 2: 0 ms, identical
+21:28:19 off run 3: 0 ms, identical
+21:28:39 off run 4: 0 ms, identical
+21:28:58 off run 5: 0 ms, identical
+21:29:18 off run 6: 0 ms, identical
+21:29:38 off run 7: 0 ms, identical
+21:30:00 off run 8: 0 ms, identical
+21:30:23 off run 9: 0 ms, identical
+21:30:46 off run 10: 0 ms, identical
+21:30:47 [repeat res] available 21508 MiB; pr_base x10, flags: 
+21:31:14 [repeat probe_unfixed] available 21845 MiB; pr_probe x2, flags: --vram-reserve-mib 1500
+21:31:15 [repeat probe_fixed] available 21852 MiB; pr_fixprobe x2, flags: --vram-reserve-mib 1500
+21:31:15 [repeat fixed] available 21850 MiB; pr_fixprobe x2, flags: --vram-reserve-mib 1500
+21:49:15 [repeat probe_unfixed] available 24005 MiB; pr_probe x2, flags: --vram-reserve-mib 1500
+21:49:36 probe_unfixed run 1: 0 ms, DIFFERENT
+21:49:57 probe_unfixed run 2: 0 ms, identical
+21:49:58 [repeat probe_fixed] available 23943 MiB; pr_fixprobe x2, flags: --vram-reserve-mib 1500
+21:50:17 probe_fixed run 1: 0 ms, identical
+21:50:37 probe_fixed run 2: 0 ms, identical
+21:50:38 [repeat fixed] available 23978 MiB; pr_fixprobe x2, flags: --vram-reserve-mib 1500
+21:50:57 fixed run 1: 0 ms, identical
+21:51:16 fixed run 2: 0 ms, DIFFERENT
+
+SNAP1 A request 1: prompt 8000, prefill 4084 ms, 24 tokens
+SNAP1 A SAVED 8023 243343756 101.4   (SAVED <tokens> <bytes> <ms>; 385 SESSION lines)
+SNAP1 A request 2 (same process): prefill 163 ms
+SNAP1 snapshot file: 243.3 MB
+SNAP1 B RESTORED 8023 243343756 81.3   (RESTORED <tokens> <bytes> <ms>; 385 SESSION lines)
+SNAP1 B request 2 (after RESTORE): prefill 163 ms (a full prefill of 8065 tokens took 4084 ms in A)
+SNAP1 C (--kv f16) SERR invalid 0 the session was saved with --kv mode 3 and --spec 0; this engine runs --kv mode 1 and --spec 0
+SNAP1 tokens identical: True
+SNAP2 A request 1: prompt 8000, prefill 4087 ms, 24 tokens
+SNAP2 A SAVED 8023 243343756 101.5   (SAVED <tokens> <bytes> <ms>; 385 SESSION lines)
+SNAP2 A request 2 (same process): prefill 163 ms
+SNAP2 snapshot file: 243.3 MB
+SNAP2 B engine flags added: --chunk 1024 --conversation-cache-mib 2048
+SNAP2 B RESTORED 8023 243343756 81.7   (RESTORED <tokens> <bytes> <ms>; 385 SESSION lines)
+SNAP2 B request 2 (after RESTORE): prefill 179 ms (a full prefill of 8065 tokens took 4087 ms in A)
+SNAP2 tokens identical: True
