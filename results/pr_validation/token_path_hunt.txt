@@ -1,0 +1,120 @@
+Token-path hunt, 2026-11-27, RX 7900 XTX, Windows 11 (scripts/token_path_hunt.sh). pr_base = the Windows build fix alone;
+pr_fixprobe without INK2_PROBE_EMBED = + the synchronous-upload fix (PR #23).
+
+22:42:15 [hunt] available 24384 MiB
+22:42:50 speed pr_base run 1: prompt 16384 tokens 8705 ms (1882.1 tok/s), decode 128 tokens 1758 ms (72.8 tok/s)
+22:43:20 speed pr_fixprobe run 1: prompt 16384 tokens 8717 ms (1879.5 tok/s), decode 128 tokens 1724 ms (74.2 tok/s)
+22:43:50 speed pr_base run 2: prompt 16384 tokens 8731 ms (1876.5 tok/s), decode 128 tokens 1720 ms (74.4 tok/s)
+22:44:19 speed pr_fixprobe run 2: prompt 16384 tokens 8741 ms (1874.4 tok/s), decode 128 tokens 1706 ms (75.0 tok/s)
+nograph reference vs the graph + offload reference: positions 100: byte-identical yes; mean KL 0.000e+00, max KL 0.000e+00, top-1 100.00%, max |logit diff| 0.000e+00
+nooffload reference vs the graph + offload reference: positions 100: byte-identical yes; mean KL 0.000e+00, max KL 0.000e+00, top-1 100.00%, max |logit diff| 0.000e+00
+DIFFERENT lines in repeat.txt so far: 2
+23:05:19 [hunt] done
+
+Every token-path run (repeat.txt):
+21:27:20 [repeat off] available 24967 MiB; pr_base x10, flags: --vram-reserve-mib 1500
+21:27:40 off run 1: 0 ms, identical
+21:28:00 off run 2: 0 ms, identical
+21:28:19 off run 3: 0 ms, identical
+21:28:39 off run 4: 0 ms, identical
+21:28:58 off run 5: 0 ms, identical
+21:29:18 off run 6: 0 ms, identical
+21:29:38 off run 7: 0 ms, identical
+21:30:00 off run 8: 0 ms, identical
+21:30:23 off run 9: 0 ms, identical
+21:30:46 off run 10: 0 ms, identical
+21:30:47 [repeat res] available 21508 MiB; pr_base x10, flags: 
+21:31:14 [repeat probe_unfixed] available 21845 MiB; pr_probe x2, flags: --vram-reserve-mib 1500
+21:31:15 [repeat probe_fixed] available 21852 MiB; pr_fixprobe x2, flags: --vram-reserve-mib 1500
+21:31:15 [repeat fixed] available 21850 MiB; pr_fixprobe x2, flags: --vram-reserve-mib 1500
+21:49:15 [repeat probe_unfixed] available 24005 MiB; pr_probe x2, flags: --vram-reserve-mib 1500
+21:49:36 probe_unfixed run 1: 0 ms, DIFFERENT
+21:49:57 probe_unfixed run 2: 0 ms, identical
+21:49:58 [repeat probe_fixed] available 23943 MiB; pr_fixprobe x2, flags: --vram-reserve-mib 1500
+21:50:17 probe_fixed run 1: 0 ms, identical
+21:50:37 probe_fixed run 2: 0 ms, identical
+21:50:38 [repeat fixed] available 23978 MiB; pr_fixprobe x2, flags: --vram-reserve-mib 1500
+21:50:57 fixed run 1: 0 ms, identical
+21:51:16 fixed run 2: 0 ms, DIFFERENT
+22:44:21 [repeat nograph] available 26136 MiB; pr_base x40, flags: --vram-reserve-mib 1500 --graph 0
+22:44:40 nograph run 1: 1170 ms, reference (first run)
+22:44:59 nograph run 2: 1154 ms, identical
+22:45:18 nograph run 3: 1161 ms, identical
+22:45:37 nograph run 4: 1145 ms, identical
+22:45:56 nograph run 5: 1152 ms, identical
+22:46:15 nograph run 6: 1159 ms, identical
+22:46:34 nograph run 7: 1159 ms, identical
+22:46:54 nograph run 8: 1158 ms, identical
+22:47:13 nograph run 9: 1151 ms, identical
+22:47:32 nograph run 10: 1163 ms, identical
+22:47:51 nograph run 11: 1156 ms, identical
+22:48:10 nograph run 12: 1139 ms, identical
+22:48:29 nograph run 13: 1142 ms, identical
+22:48:48 nograph run 14: 1156 ms, identical
+22:49:07 nograph run 15: 1155 ms, identical
+22:49:27 nograph run 16: 1159 ms, identical
+22:49:46 nograph run 17: 1144 ms, identical
+22:50:05 nograph run 18: 1160 ms, identical
+22:50:24 nograph run 19: 1159 ms, identical
+22:50:43 nograph run 20: 1158 ms, identical
+22:51:02 nograph run 21: 1161 ms, identical
+22:51:21 nograph run 22: 1150 ms, identical
+22:51:40 nograph run 23: 1160 ms, identical
+22:52:00 nograph run 24: 1148 ms, identical
+22:52:19 nograph run 25: 1156 ms, identical
+22:52:38 nograph run 26: 1159 ms, identical
+22:52:57 nograph run 27: 1163 ms, identical
+22:53:16 nograph run 28: 1157 ms, identical
+22:53:36 nograph run 29: 1150 ms, identical
+22:53:55 nograph run 30: 1151 ms, identical
+22:54:14 nograph run 31: 1159 ms, identical
+22:54:33 nograph run 32: 1160 ms, identical
+22:54:52 nograph run 33: 1160 ms, identical
+22:55:12 nograph run 34: 1140 ms, identical
+22:55:31 nograph run 35: 1158 ms, identical
+22:55:50 nograph run 36: 1159 ms, identical
+22:56:09 nograph run 37: 1163 ms, identical
+22:56:28 nograph run 38: 1159 ms, identical
+22:56:47 nograph run 39: 1143 ms, identical
+22:57:06 nograph run 40: 1161 ms, identical
+22:57:08 [repeat nooffload] available 26439 MiB; pr_base x40, flags: 
+22:57:22 nooffload run 1: 1125 ms, reference (first run)
+22:57:34 nooffload run 2: 1123 ms, identical
+22:57:46 nooffload run 3: 1122 ms, identical
+22:57:58 nooffload run 4: 1129 ms, identical
+22:58:10 nooffload run 5: 1125 ms, identical
+22:58:23 nooffload run 6: 1128 ms, identical
+22:58:35 nooffload run 7: 1129 ms, identical
+22:58:47 nooffload run 8: 1131 ms, identical
+22:58:59 nooffload run 9: 1129 ms, identical
+22:59:11 nooffload run 10: 1128 ms, identical
+22:59:24 nooffload run 11: 1124 ms, identical
+22:59:36 nooffload run 12: 1125 ms, identical
+22:59:48 nooffload run 13: 1125 ms, identical
+23:00:00 nooffload run 14: 1130 ms, identical
+23:00:13 nooffload run 15: 1130 ms, identical
+23:00:25 nooffload run 16: 1133 ms, identical
+23:00:37 nooffload run 17: 1131 ms, identical
+23:00:49 nooffload run 18: 1131 ms, identical
+23:01:01 nooffload run 19: 1127 ms, identical
+23:01:13 nooffload run 20: 1127 ms, identical
+23:01:26 nooffload run 21: 1128 ms, identical
+23:01:38 nooffload run 22: 1130 ms, identical
+23:01:50 nooffload run 23: 1120 ms, identical
+23:02:02 nooffload run 24: 1133 ms, identical
+23:02:14 nooffload run 25: 1132 ms, identical
+23:02:27 nooffload run 26: 1132 ms, identical
+23:02:39 nooffload run 27: 1127 ms, identical
+23:02:51 nooffload run 28: 1120 ms, identical
+23:03:03 nooffload run 29: 1130 ms, identical
+23:03:15 nooffload run 30: 1127 ms, identical
+23:03:28 nooffload run 31: 1129 ms, identical
+23:03:40 nooffload run 32: 1108 ms, identical
+23:03:52 nooffload run 33: 1133 ms, identical
+23:04:04 nooffload run 34: 1123 ms, identical
+23:04:16 nooffload run 35: 1127 ms, identical
+23:04:29 nooffload run 36: 1130 ms, identical
+23:04:41 nooffload run 37: 1129 ms, identical
+23:04:53 nooffload run 38: 1125 ms, identical
+23:05:05 nooffload run 39: 1128 ms, identical
+23:05:17 nooffload run 40: 1126 ms, identical
