@@ -18,9 +18,10 @@ def read_ids(path):
 
 
 class Engine:
-    def __init__(self, a, tag):
+    def __init__(self, a, tag, kv=None, extra=''):
         err = open(os.path.join(ROOT, 'logs', f'snap_test_{tag}.err'), 'w')
-        cmd = (f'call "{ENV}" >nul && "{a.exe}" --serve --model "{a.model}" --ctx {a.ctx} --chunk {a.chunk} --tc 1 --kv {a.kv} --vram-reserve-mib 0')
+        cmd = (f'call "{ENV}" >nul && "{a.exe}" --serve --model "{a.model}" --ctx {a.ctx} --chunk {a.chunk} --tc 1 --kv {kv or a.kv} '
+               f'--vram-reserve-mib 0 {extra}')
         self.p = subprocess.Popen(cmd, shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, bufsize=1)
         line = self.p.stdout.readline()
         while line and not line.startswith('READY'):
@@ -68,6 +69,8 @@ def main():
     ap.add_argument('--exe', default=os.environ.get('INK2_EXE') or os.path.join(ROOT, 'build-ink2', 'strata-ink2.exe'))
     ap.add_argument('--model', default=os.path.join(ROOT, 'models', 'inkling-q8kxl-official-layout'))
     ap.add_argument('--snap', default=os.path.join(ROOT, 'logs', 'snap_test.bin'))
+    ap.add_argument('--b-extra', default='', help='extra engine flags for B (e.g. "--chunk 1024 --conversation-cache-mib 2048")')
+    ap.add_argument('--mismatch-kv', default='', help='also start an engine with this --kv: its LOAD must be refused')
     a = ap.parse_args()
     base = read_ids(a.ids)[:a.base_tokens]
     extra = read_ids(a.extra_ids)[:a.extra]
@@ -82,12 +85,20 @@ def main():
     A.quit()
     print(f'snapshot file: {os.path.getsize(a.snap) / 1e6:.1f} MB')
 
-    B = Engine(a, 'B')
+    B = Engine(a, 'B', extra=a.b_extra)
+    if a.b_extra:
+        print('B engine flags added:', a.b_extra)
     print('B', B.cmd(f'LOAD {a.snap}'), '  (LOADED <tokens> <bytes> <ms>)')
     toks2b, d2b = B.gen(prompt2, a.gen)
     print(f'B request 2 (after LOAD): prefill {d2b["prefill_ms"]:.0f} ms (a full prefill of {len(prompt2)} tokens took {d1["prefill_ms"]:.0f} ms in A)')
     B.quit()
     ok = toks2a == toks2b
+    if a.mismatch_kv:
+        C = Engine(a, 'C', kv=a.mismatch_kv)
+        r = C.cmd(f'LOAD {a.snap}')
+        print(f'C (--kv {a.mismatch_kv})', r)
+        C.quit()
+        ok = ok and r.startswith('ERR')
     print('tokens identical:', ok)
     if not ok:
         print(' A:', toks2a); print(' B:', toks2b)

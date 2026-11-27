@@ -1,0 +1,177 @@
+Checks of the split strata-ink2 pull requests (scripts/pr_validate.sh, scripts/pr_validate_more.sh), 2026-11-27,
+Windows 11, RX 7900 XTX, ROCm 10.2.0. build-ink2/pr_<x>.exe = the Windows build fix + one feature (pr_base: the fix alone);
+pr_relfa2 = pr_relfa with the start-up card check; pr_snap2 / pr_fsonly = bisect builds (not submitted); pr1_cmake = the
+Windows fix built with the repo's CMake. Lines in time order, as the scripts wrote them.
+
+20:18:39 available memory 23121 MiB; steps: ident kl cmp speed guard snap
+20:19:01 id_dec_pr_base: exit 0; prompt 100 tokens 1154 ms (86.7 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:19:23 id_pf_pr_base: exit 0; prompt 1100 tokens 2466 ms (446.1 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:19:42 id_dec_pr_base.2: exit 0; prompt 100 tokens 1158 ms (86.3 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:20:06 id_pf_pr_base.2: exit 0; prompt 1100 tokens 4809 ms (228.8 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+IDENT pr_base (flags off) vs pr_base: token path identical, prompt path identical
+20:20:27 id_dec_pr_relfa.2: exit 0; prompt 100 tokens 1158 ms (86.4 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:20:50 id_pf_pr_relfa.2: exit 0; prompt 1100 tokens 4577 ms (240.4 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+IDENT pr_relfa (flags off) vs pr_base: token path identical, prompt path identical
+20:21:11 id_dec_pr_attn2.2: exit 0; prompt 100 tokens 1165 ms (85.9 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:21:34 id_pf_pr_attn2.2: exit 0; prompt 1100 tokens 4708 ms (233.7 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+IDENT pr_attn2 (flags off) vs pr_base: token path identical, prompt path identical
+20:21:55 id_dec_pr_splitk.2: exit 0; prompt 100 tokens 1154 ms (86.7 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:22:19 id_pf_pr_splitk.2: exit 0; prompt 1100 tokens 4728 ms (232.7 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+IDENT pr_splitk (flags off) vs pr_base: token path identical, prompt path identical
+20:22:40 id_dec_pr_guard.2: exit 0; prompt 100 tokens 1174 ms (85.2 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:23:02 id_pf_pr_guard.2: exit 0; prompt 1100 tokens 3428 ms (320.9 tok/s), decode 0 tokens 1 ms (0.0 tok/s)
+IDENT pr_guard (flags off) vs pr_base: token path identical, prompt path identical
+20:23:23 id_dec_pr_snap.2: exit 0; prompt 100 tokens 1100 ms (90.9 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:23:44 id_pf_pr_snap.2: exit 0; prompt 1100 tokens 2472 ms (445.0 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+IDENT pr_snap (flags off) vs pr_base: token path DIFFERENT, prompt path identical
+20:24:06 kl_pf_relfa: exit 0; prompt 1100 tokens 2473 ms (444.8 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+KL pr_relfa INK2_RELFA=1, prompt path: positions 1100: byte-identical no; mean KL 1.124e-03, max KL 4.056e-02, top-1 98.45%, max |logit diff| 1.044e+01
+20:24:34 kl_pf_splitk: exit 0; prompt 1100 tokens 3466 ms (317.3 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+KL pr_splitk INK2_GATE_SPLITK=18, prompt path: positions 1100: byte-identical no; mean KL 2.341e-04, max KL 1.192e-02, top-1 99.18%, max |logit diff| 3.936e+00
+20:25:00 kl_dec_attn2: exit 0; prompt 100 tokens 1164 ms (85.9 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+KL pr_attn2 INK2_ATTN2=1, token path: positions 100: byte-identical no; mean KL 8.799e-04, max KL 1.975e-02, top-1 100.00%, max |logit diff| 3.148e+00
+20:25:29 cmp_relfa: exit 0; prompt 16384 tokens 9257 ms (1769.9 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+CMP INK2_RELFA_CMP, fused attention vs kb_attn_tc (same inputs, every prompt chunk):
+CMP   global layers : max |diff| 3.614e-04, max |ref| 4.776e+00, mean relative difference 6.901e-07, non-finite values 0
+CMP   sliding layers: max |diff| 6.857e-04, max |ref| 4.878e+00, mean relative difference 2.690e-06, non-finite values 0
+20:25:57 cmp_attn2: exit 0; prompt 16384 tokens 8777 ms (1866.7 tok/s), decode 64 tokens 954 ms (67.1 tok/s)
+CMP INK2_ATTN_CMP, split-key vs k_attn_partial decode attention (same inputs, every call):
+CMP   global layers : max |diff| 5.149e-06, max |ref| 1.025e+01, mean relative difference 3.965e-07
+CMP   sliding layers: max |diff| 1.907e-06, max |ref| 9.146e+00, mean relative difference 3.244e-07
+20:26:26 sp16_base.1: exit 0; prompt 16384 tokens 8789 ms (1864.1 tok/s), decode 128 tokens 1716 ms (74.6 tok/s)
+20:26:53 sp16_relfa.1: exit 0; prompt 16384 tokens 7849 ms (2087.4 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:27:20 sp16_splitk.1: exit 0; prompt 16384 tokens 8521 ms (1922.7 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:27:49 sp16_attn2.1: exit 0; prompt 16384 tokens 8810 ms (1859.7 tok/s), decode 128 tokens 1551 ms (82.5 tok/s)
+20:28:17 sp16_base.2: exit 0; prompt 16384 tokens 8819 ms (1857.9 tok/s), decode 128 tokens 1709 ms (74.9 tok/s)
+20:28:44 sp16_relfa.2: exit 0; prompt 16384 tokens 7864 ms (2083.4 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:29:11 sp16_splitk.2: exit 0; prompt 16384 tokens 8547 ms (1917.0 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:29:40 sp16_attn2.2: exit 0; prompt 16384 tokens 8825 ms (1856.5 tok/s), decode 128 tokens 1554 ms (82.4 tok/s)
+20:30:42 sp64_base: exit 0; prompt 65536 tokens 41661 ms (1573.1 tok/s), decode 128 tokens 2125 ms (60.2 tok/s)
+20:31:34 sp64_relfa: exit 0; prompt 65536 tokens 33713 ms (1943.9 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:32:36 sp64_attn2: exit 0; prompt 65536 tokens 41415 ms (1582.4 tok/s), decode 128 tokens 1761 ms (72.7 tok/s)
+20:32:55 guard_ref: exit 0; prompt 1100 tokens 769 ms (1431.1 tok/s), decode 32 tokens 410 ms (78.1 tok/s)
+20:33:15 guard_forced: exit 0; prompt 1100 tokens 789 ms (1393.7 tok/s), decode 32 tokens 415 ms (77.0 tok/s)
+GUARD [unembed guard] the unembedding product takes 1.0 ms (over 0.3 ms): copying the matrix into a new allocation
+GUARD [unembed guard] the copy is not faster (1.0 ms): keeping the old matrix
+GUARD generated tokens vs pr_base: identical
+SNAP1 A request 1: prompt 8000, prefill 4093 ms, 24 tokens
+SNAP1 A SAVED 8023 243343748 105   (SAVED <tokens> <bytes> <ms>)
+SNAP1 A request 2 (same process): prefill 162 ms
+SNAP1 snapshot file: 243.3 MB
+SNAP1 B LOADED 8023 243343748 80   (LOADED <tokens> <bytes> <ms>)
+SNAP1 B request 2 (after LOAD): prefill 163 ms (a full prefill of 8065 tokens took 4093 ms in A)
+SNAP1 C (--kv f16) ERR the snapshot was saved with --kv mode 3 and --spec 0; this engine runs --kv mode 1 and --spec 0
+SNAP1 tokens identical: True
+SNAP2 A request 1: prompt 8000, prefill 4099 ms, 24 tokens
+SNAP2 A SAVED 8023 243343748 105   (SAVED <tokens> <bytes> <ms>)
+SNAP2 A request 2 (same process): prefill 162 ms
+SNAP2 snapshot file: 243.3 MB
+SNAP2 B engine flags added: --chunk 1024 --conversation-cache-mib 2048
+SNAP2 B LOADED 8023 243343748 87   (LOADED <tokens> <bytes> <ms>)
+SNAP2 B request 2 (after LOAD): prefill 178 ms (a full prefill of 8065 tokens took 4099 ms in A)
+SNAP2 tokens identical: True
+20:34:58 finished
+lowest available memory seen: 6365 MiB
+20:37:58 [more] available memory 25021 MiB; args: tokpath pr_fsonly pr_snap pr_snap2
+20:38:17 tok_pr_fsonly: exit 0; prompt 100 tokens 1160 ms (86.2 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+TOKPATH pr_fsonly vs pr_base: identical; positions 100: byte-identical yes; mean KL 0.000e+00, max KL 0.000e+00, top-1 100.00%, max |logit diff| 0.000e+00
+20:38:37 tok_pr_snap: exit 0; prompt 100 tokens 1157 ms (86.5 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+TOKPATH pr_snap vs pr_base: identical; positions 100: byte-identical yes; mean KL 0.000e+00, max KL 0.000e+00, top-1 100.00%, max |logit diff| 0.000e+00
+20:38:59 tok_pr_snap2: exit 0; prompt 100 tokens 1170 ms (85.4 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+TOKPATH pr_snap2 vs pr_base: identical; positions 100: byte-identical yes; mean KL 0.000e+00, max KL 0.000e+00, top-1 100.00%, max |logit diff| 0.000e+00
+20:39:00 [more] tokpath done
+lowest available memory seen: 7587 MiB
+20:39:01 [more] available memory 24824 MiB; args: ident pr_relfa2 pr_snap2
+20:39:20 id2_dec_pr_relfa2: exit 0; prompt 100 tokens 1135 ms (88.1 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:39:43 id2_pf_pr_relfa2: exit 0; prompt 1100 tokens 3214 ms (342.3 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+IDENT pr_relfa2 (flags off) vs pr_base: token path identical, prompt path identical
+20:40:03 id2_dec_pr_snap2: exit 0; prompt 100 tokens 1156 ms (86.5 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+20:40:24 id2_pf_pr_snap2: exit 0; prompt 1100 tokens 2458 ms (447.6 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+IDENT pr_snap2 (flags off) vs pr_base: token path identical, prompt path identical
+20:40:25 [more] ident done
+lowest available memory seen: 7554 MiB
+20:40:26 [more] available memory 24993 MiB; args: klon pr_relfa2 INK2_RELFA=1
+20:40:47 klon_pr_relfa2: exit 0; prompt 1100 tokens 2480 ms (443.6 tok/s), decode 0 tokens 1 ms (0.0 tok/s)
+KL pr_relfa2 INK2_RELFA=1, prompt path: positions 1100: byte-identical no; mean KL 1.124e-03, max KL 4.056e-02, top-1 98.45%, max |logit diff| 1.044e+01
+20:40:53 [more] klon done
+lowest available memory seen: 8032 MiB
+20:40:55 available memory 24971 MiB; steps: snap
+SNAP1 A request 1: prompt 8000, prefill 4089 ms, 24 tokens
+SNAP1 A SAVED 8023 243343748 105   (SAVED <tokens> <bytes> <ms>)
+SNAP1 A request 2 (same process): prefill 163 ms
+SNAP1 snapshot file: 243.3 MB
+SNAP1 B LOADED 8023 243343748 82   (LOADED <tokens> <bytes> <ms>)
+SNAP1 B request 2 (after LOAD): prefill 164 ms (a full prefill of 8065 tokens took 4089 ms in A)
+SNAP1 C (--kv f16) ERR the snapshot was saved with --kv mode 3 and --spec 0; this engine runs --kv mode 1 and --spec 0
+SNAP1 tokens identical: True
+SNAP2 A request 1: prompt 8000, prefill 4092 ms, 24 tokens
+SNAP2 A SAVED 8023 243343748 106   (SAVED <tokens> <bytes> <ms>)
+SNAP2 A request 2 (same process): prefill 162 ms
+SNAP2 snapshot file: 243.3 MB
+SNAP2 B engine flags added: --chunk 1024 --conversation-cache-mib 2048
+SNAP2 B LOADED 8023 243343748 82   (LOADED <tokens> <bytes> <ms>)
+SNAP2 B request 2 (after LOAD): prefill 180 ms (a full prefill of 8065 tokens took 4092 ms in A)
+SNAP2 tokens identical: True
+20:42:38 finished
+lowest available memory seen: 7678 MiB
+20:42:39 [more] available memory 25069 MiB; args: ref pr_relfa2
+20:42:58 ref_base_prompt_0: exit 0; prompt 512 tokens 1110 ms (461.4 tok/s), decode 0 tokens 1 ms (0.0 tok/s)
+REF base_prompt chunk 0: mean KL(ref || engine)  : 0.001738   median 0.000569   99% 0.01280   max 0.02270 top-1 agreement         : 98.82 % 
+20:43:19 ref_base_prompt_1: exit 0; prompt 512 tokens 1115 ms (459.0 tok/s), decode 0 tokens 1 ms (0.0 tok/s)
+REF base_prompt chunk 1: mean KL(ref || engine)  : 0.001901   median 0.000585   99% 0.01632   max 0.02966 top-1 agreement         : 98.04 % 
+20:43:40 ref_base_prompt_2: exit 0; prompt 512 tokens 1111 ms (460.7 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+REF base_prompt chunk 2: mean KL(ref || engine)  : 0.003096   median 0.001163   99% 0.02679   max 0.06035 top-1 agreement         : 98.43 % 
+20:44:01 ref_base_prompt_3: exit 0; prompt 512 tokens 1867 ms (274.2 tok/s), decode 0 tokens 1 ms (0.0 tok/s)
+REF base_prompt chunk 3: mean KL(ref || engine)  : 0.002922   median 0.001352   99% 0.01939   max 0.02274 top-1 agreement         : 98.43 % 
+20:44:22 ref_relfa_prompt_0: exit 0; prompt 512 tokens 1119 ms (457.7 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+REF relfa_prompt chunk 0: mean KL(ref || engine)  : 0.001654   median 0.000569   99% 0.01427   max 0.01725 top-1 agreement         : 98.43 % 
+20:44:43 ref_relfa_prompt_1: exit 0; prompt 512 tokens 1862 ms (274.9 tok/s), decode 0 tokens 1 ms (0.0 tok/s)
+REF relfa_prompt chunk 1: mean KL(ref || engine)  : 0.001888   median 0.000604   99% 0.01853   max 0.02616 top-1 agreement         : 98.82 % 
+20:45:04 ref_relfa_prompt_2: exit 0; prompt 512 tokens 1133 ms (451.7 tok/s), decode 0 tokens 1 ms (0.0 tok/s)
+REF relfa_prompt chunk 2: mean KL(ref || engine)  : 0.002094   median 0.000638   99% 0.01844   max 0.05309 top-1 agreement         : 98.43 % 
+20:45:24 ref_relfa_prompt_3: exit 0; prompt 512 tokens 1114 ms (459.5 tok/s), decode 0 tokens 1 ms (0.0 tok/s)
+REF relfa_prompt chunk 3: mean KL(ref || engine)  : 0.002963   median 0.001262   99% 0.02554   max 0.02868 top-1 agreement         : 98.04 % 
+20:45:45 ref_splitk_prompt_0: exit 0; prompt 512 tokens 1091 ms (469.3 tok/s), decode 0 tokens 1 ms (0.0 tok/s)
+REF splitk_prompt chunk 0: mean KL(ref || engine)  : 0.001810   median 0.000533   99% 0.01396   max 0.02282 top-1 agreement         : 98.43 % 
+20:46:06 ref_splitk_prompt_1: exit 0; prompt 512 tokens 1115 ms (459.2 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+REF splitk_prompt chunk 1: mean KL(ref || engine)  : 0.001910   median 0.000626   99% 0.01822   max 0.03051 top-1 agreement         : 98.04 % 
+20:46:26 ref_splitk_prompt_2: exit 0; prompt 512 tokens 1107 ms (462.4 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+REF splitk_prompt chunk 2: mean KL(ref || engine)  : 0.003190   median 0.001104   99% 0.02866   max 0.07620 top-1 agreement         : 97.65 % 
+20:46:47 ref_splitk_prompt_3: exit 0; prompt 512 tokens 1110 ms (461.2 tok/s), decode 0 tokens 1 ms (0.0 tok/s)
+REF splitk_prompt chunk 3: mean KL(ref || engine)  : 0.002887   median 0.001327   99% 0.01878   max 0.02376 top-1 agreement         : 98.82 % 
+20:47:12 ref_base_token_0: exit 0; prompt 512 tokens 6330 ms (80.9 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+REF base_token chunk 0: mean KL(ref || engine)  : 0.001645   median 0.000585   99% 0.01247   max 0.02010 top-1 agreement         : 99.22 % 
+20:47:38 ref_base_token_1: exit 0; prompt 512 tokens 6396 ms (80.0 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+REF base_token chunk 1: mean KL(ref || engine)  : 0.002004   median 0.000562   99% 0.02290   max 0.03322 top-1 agreement         : 97.25 % 
+20:48:03 ref_base_token_2: exit 0; prompt 512 tokens 6337 ms (80.8 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+REF base_token chunk 2: mean KL(ref || engine)  : 0.003550   median 0.001247   99% 0.03606   max 0.09329 top-1 agreement         : 98.43 % 
+20:48:28 ref_base_token_3: exit 0; prompt 512 tokens 6329 ms (80.9 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+REF base_token chunk 3: mean KL(ref || engine)  : 0.003035   median 0.001332   99% 0.02043   max 0.03083 top-1 agreement         : 97.65 % 
+20:48:53 ref_attn2_token_0: exit 0; prompt 512 tokens 6001 ms (85.3 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+REF attn2_token chunk 0: mean KL(ref || engine)  : 0.001370   median 0.000458   99% 0.01118   max 0.02576 top-1 agreement         : 98.43 % 
+20:49:18 ref_attn2_token_1: exit 0; prompt 512 tokens 5918 ms (86.5 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+REF attn2_token chunk 1: mean KL(ref || engine)  : 0.001932   median 0.000583   99% 0.01913   max 0.02805 top-1 agreement         : 97.65 % 
+20:49:43 ref_attn2_token_2: exit 0; prompt 512 tokens 5968 ms (85.8 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+REF attn2_token chunk 2: mean KL(ref || engine)  : 0.003104   median 0.001090   99% 0.02352   max 0.06929 top-1 agreement         : 97.25 % 
+20:50:08 ref_attn2_token_3: exit 0; prompt 512 tokens 5946 ms (86.1 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+REF attn2_token chunk 3: mean KL(ref || engine)  : 0.002788   median 0.001129   99% 0.02636   max 0.04026 top-1 agreement         : 97.65 % 
+20:50:09 [more] ref done
+lowest available memory seen: 7819 MiB
+20:50:28 [more] available memory 25155 MiB; args: tokpath pr_base pr_base pr_base pr_base pr_base
+20:50:47 tok_pr_base: exit 0; prompt 100 tokens 1162 ms (86.1 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+TOKPATH pr_base vs pr_base: identical; positions 100: byte-identical yes; mean KL 0.000e+00, max KL 0.000e+00, top-1 100.00%, max |logit diff| 0.000e+00
+20:51:07 tok_pr_base: exit 0; prompt 100 tokens 1164 ms (85.9 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+TOKPATH pr_base vs pr_base: identical; positions 100: byte-identical yes; mean KL 0.000e+00, max KL 0.000e+00, top-1 100.00%, max |logit diff| 0.000e+00
+20:51:27 tok_pr_base: exit 0; prompt 100 tokens 1171 ms (85.4 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+TOKPATH pr_base vs pr_base: identical; positions 100: byte-identical yes; mean KL 0.000e+00, max KL 0.000e+00, top-1 100.00%, max |logit diff| 0.000e+00
+20:51:47 tok_pr_base: exit 0; prompt 100 tokens 1285 ms (77.8 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+TOKPATH pr_base vs pr_base: DIFFERENT; positions 100: byte-identical no; mean KL 7.470e+00, max KL 3.140e+01, top-1 8.00%, max |logit diff| 4.996e+01
+20:52:07 tok_pr_base: exit 0; prompt 100 tokens 1162 ms (86.0 tok/s), decode 0 tokens 0 ms (0.0 tok/s)
+TOKPATH pr_base vs pr_base: identical; positions 100: byte-identical yes; mean KL 0.000e+00, max KL 0.000e+00, top-1 100.00%, max |logit diff| 0.000e+00
+20:52:08 [more] tokpath done
+lowest available memory seen: 7966 MiB
+20:52:09 [more] available memory 25166 MiB; args: smoke build-ink2\pr1_cmake.exe
+20:52:30 smoke: exit 0; prompt 1100 tokens 2443 ms (450.3 tok/s), decode 0 tokens 1 ms (0.0 tok/s)
+SMOKE build-ink2\pr1_cmake.exe vs pr_base, prompt path: positions 1100: byte-identical yes; mean KL 0.000e+00, max KL 0.000e+00, top-1 100.00%, max |logit diff| 0.000e+00
+20:52:36 [more] smoke done
+lowest available memory seen: 7941 MiB
