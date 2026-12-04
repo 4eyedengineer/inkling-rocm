@@ -1,0 +1,41 @@
+# Differential decode: two distinct prompts sharing a prefix, n_gen 10 vs 110, no prefix-cache benefit.
+# Q8_K_XL; --kv i8r; --reserve 512; STRATA_WDDM_BUDGET=0; INK2_RELFA=0. RX 9070 XT (gfx1201) 16 GB.
+
+## ctx 65536
+offload: 10.31 GiB free after the rest, reserve 512 MiB -> 1811 NVFP4 + 246 MXFP8 expert slots (9.44 GiB, 65 % of the experts)
+load 21.9 s, 14.60 GiB in VRAM (ctx 65536)
+short: 21.4 tok/s
+29031 tok: prefill=2239 tok/s decode=18.8 tok/s
+59031 tok: prefill=2118 tok/s decode=13.5 tok/s
+
+## ctx 131072
+offload: 9.31 GiB free after the rest, reserve 512 MiB -> 1618 NVFP4 + 220 MXFP8 expert slots (8.43 GiB, 58 % of the experts)
+load 23.0 s, 14.63 GiB in VRAM (ctx 131072)
+short: 19.5 tok/s
+29031 tok: prefill=2165 tok/s decode=17.4 tok/s
+101031 tok: prefill=1880 tok/s decode=8.7 tok/s
+
+## ctx 262144
+offload: 7.24 GiB free after the rest, reserve 512 MiB -> 1221 NVFP4 + 166 MXFP8 expert slots (6.36 GiB, 44 % of the experts)
+load 10.5 s, 14.63 GiB in VRAM (ctx 262144)
+short: 18.7 tok/s
+29031 tok: prefill=480 tok/s decode=9.9 tok/s
+101031 tok: prefill=456 tok/s decode=3.6 tok/s
+203031 tok: prefill=419 tok/s decode=1.7 tok/s
+
+## ctx 131072 with --host-slots 1 (KV in host RAM)
+offload: 9.57 GiB free after the rest, reserve 512 MiB -> 1667 NVFP4 + 227 MXFP8 expert slots (8.69 GiB, 60 % of the experts)
+short: 20.2 tok/s
+29031 tok: prefill=2132 tok/s decode=17.1 tok/s
+101031 tok: prefill=1757 tok/s decode=8.0 tok/s
+
+## upstream Strata 0.1.72 on the same card, same prompts
+## SQ-10 pack (9.75 GB, fully resident), --kv fp8, --kv-offload on, --turbo-max, --draft dspark
+short: 83.5 tok/s
+29031 tok: prefill=1997 tok/s decode=33.7 tok/s
+101031 tok: prefill=1206 tok/s decode=5.0 tok/s
+203031 tok: prefill=662 tok/s decode=2.0 tok/s
+
+## Windows WDDM budget, without STRATA_WDDM_BUDGET=0 (262144 attempt)
+strata: Windows budgets 7585 of this card's 16304 MiB for this process; free VRAM is counted within that
+offload: 0.00 GiB free, reserve 0 MiB: room for 0 + 0 expert slots (need >= 64 each)

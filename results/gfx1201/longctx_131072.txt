@@ -1,0 +1,15 @@
+# tests/ink2_longctx.py --ctx 131072 --multihop
+# RX 9070 XT (gfx1201), 16 GB, ROCm 10.2.0, Q8_K_XL converted layout, --kv i8r --chunk 2048
+# INK2_RELFA=0 (ink2_relpos_fa.h is gfx11-only; prefill ran kb_attn_tc through the gfx12 shim)
+
+building a 131,072-token haystack ...
+  calibration 0: 130,160 tokens for 1,003 paragraphs (129.61/paragraph)
+  calibration 1: 134,141 tokens for 1,033 paragraphs (129.70/paragraph)
+  calibration 2: 134,001 tokens for 1,032 paragraphs (129.69/paragraph)
+haystack: 130,784 tokens (18s); facts at token positions [924, 130657]
+engine: READY 131072 stop
+  prefill 130,811/130,811 tokens  1875 tok/s (running avg)  70s
+needle@924: PASS expected=05256NF111 got='05256NF111\n[note 1009] The' prompt_tokens=130,811 prefill=70s decode=909ms
+needle@130657: PASS expected=WV95B70YXF got='WV95B70YXF\n[note 1010]' prompt_tokens=130,852 prefill=1s decode=1041ms
+multihop@None: PASS expected=2491978 got='2491978\n[note 1011]\n\nQuestion:' prompt_tokens=130,898 prefill=1s decode=925ms
+3/3 passed in 110s

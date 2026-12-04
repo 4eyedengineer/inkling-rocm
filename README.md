@@ -17,6 +17,7 @@ Everything below was measured on one machine (RX 7900 XTX 24 GB, 32 GB RAM, Wind
 * Open: at 256K the decode is sometimes twice as slow in a fresh engine process (about 1 start in 6); the cause is not found (section 11.8).
 * Speculative decoding (`--spec 1`) runs but is slower than plain decoding here, so it stays off (section 11.9).
 * The weights are not in this repository (see "Reproduce").
+* **RDNA4 (gfx1201, RX 9070 XT 16 GB), 2026-12-03:** the engine builds and is correct on a 16 GB RDNA4 card with a gfx12 WMMA shim: 128K retrieval 3/3, prefill 1,875 tok/s, 8.7 tok/s decode at 101K (upstream Strata on the same card: 5.0). Below 32K upstream Strata is 2x faster, because only 44-65 % of the Q8 experts fit in 16 GB and the rest stream over PCIe. `docs/03_gfx1201_port.md`, `results/gfx1201/`.
 
 ## How it compares (same machine, RX 7900 XTX 24 GB, 32 GB RAM, Windows 11)
 
